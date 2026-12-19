@@ -1,0 +1,36 @@
+.account-page { padding-block:48px 80px; min-height:60vh; }
+.account-muted { color:#60796e; }
+.account-signed-out { display:grid; justify-items:start; gap:16px; color:#33584d; }
+.account-head { display:flex; justify-content:space-between; align-items:flex-end; gap:20px; flex-wrap:wrap; margin-bottom:28px; }
+.account-head h1 { font-size:clamp(30px,4vw,44px); margin:8px 0 0; color:#173e37; }
+.account-head .btn svg { width:17px; height:17px; }
+.account-warning { background:#f3ece0; border-inline-start:3px solid #b87957; padding:12px 16px; color:#5d4a3a; margin:0 0 20px; }
+.account-soon { display:flex; gap:16px; align-items:flex-start; background:#e9efe5; border:1px solid #d4dfd4; padding:22px 24px; margin-bottom:28px; }
+.account-soon > svg { width:26px; height:26px; color:#1e594e; flex:none; margin-top:3px; }
+.account-soon h2 { font-size:19px; margin:0 0 6px; color:#173e37; }
+.account-soon p { margin:0; color:#4d6b60; line-height:1.7; }
+.account-tabs { display:flex; gap:8px; flex-wrap:wrap; border-bottom:1px solid #d9e2d8; margin-bottom:28px; }
+.account-tabs button { display:inline-flex; align-items:center; gap:8px; border:0; background:none; padding:12px 16px; font:inherit; font-weight:700; font-size:15px; color:#60796e; cursor:pointer; border-bottom:3px solid transparent; margin-bottom:-1px; }
+.account-tabs button svg { width:18px; height:18px; }
+.account-tabs button.on { color:#173e37; border-bottom-color:#1e594e; }
+.account-tabs button:focus-visible { outline:3px solid #bf7a55; outline-offset:2px; }
+/* The care tips component is a full landing section: drop its outer spacing here. */
+.account-panel .tips-tool { padding:0; background:none; }
+.account-panel .tips-tool > .container { padding:0; max-width:none; width:auto; }
+.account-card { background:#faf8f0; border:1px solid #d9e2d8; padding:28px; max-width:640px; }
+.account-card h2 { font-size:20px; margin:0 0 12px; color:#173e37; }
+.account-card p { color:#4d6b60; line-height:1.7; }
+.account-status { display:inline-flex; align-items:center; gap:8px; font-weight:700; padding:6px 12px; margin:0 0 6px; }
+.account-status svg { width:18px; height:18px; }
+.account-status.pending { background:#f3ece0; color:#8a5a3b; }
+.account-status.ok { background:#e3eee4; color:#1e594e; }
+.account-details { display:grid; grid-template-columns:max-content 1fr; gap:10px 20px; margin:20px 0 0; }
+.account-details dt { color:#6a8277; font-size:14px; }
+.account-details dd { margin:0; color:#173e37; font-weight:600; }
+[dir="rtl"] .account-soon p, [dir="rtl"] .account-card p { font-size:16px; }
+@media (max-width: 640px) {
+  .account-page { padding-block:32px 60px; }
+  .account-tabs button { padding:10px 10px; font-size:14px; }
+  .account-soon { padding:18px; }
+}
+.account-complete { margin-bottom:24px; }

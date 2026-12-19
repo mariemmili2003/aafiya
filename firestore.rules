@@ -1,0 +1,33 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // Set by the "Manage admin account" GitHub Action (functions/scripts/set-admin.mjs).
+    function isAdmin() {
+      return signedIn() && request.auth.token.admin == true;
+    }
+
+    // Each user can read their own profile; admins can read all.
+    // Nobody writes from the browser: profiles are created and changed only by
+    // the API (functions/src/api.ts, Admin SDK, which bypasses these rules), so
+    // fields like accountType or verificationStatus cannot be forged.
+    match /users/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Everything else is denied until a rule is added for it.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

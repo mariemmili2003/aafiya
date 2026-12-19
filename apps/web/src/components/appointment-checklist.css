@@ -1,0 +1,63 @@
+/* "Before your first appointment" checklist. */
+.checklist-tool { display:grid; grid-template-columns:.8fr 1.2fr; gap:48px; align-items:start; background:#e9efe5; border:1px solid #d4dfd4; padding:44px; }
+.checklist-tool-icon { display:grid; place-items:center; width:46px; height:46px; background:#1e594e; color:#f5f1e6; margin-bottom:20px; border-radius:12px 12px 12px 3px; }
+.checklist-tool-icon svg { width:23px; height:23px; }
+.checklist-tool-intro h3 { color:#173e37; font-size:clamp(26px,3vw,34px); margin:12px 0; }
+.checklist-tool-intro p { color:#60796e; font-size:15px; line-height:1.8; margin:0; }
+[dir="rtl"] .checklist-tool-intro p { font-size:16px; }
+.checklist-tool-panel { background:#faf8f0; padding:30px; box-shadow:0 14px 34px rgba(37,77,62,.09); min-width:0; }
+
+.checklist-services { border:0; margin:0 0 22px; padding:0; min-width:0; }
+.checklist-services legend { color:#173e37; font-size:17px; font-weight:700; padding:0; margin-bottom:12px; }
+.checklist-service-options { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.checklist-service-options button { text-align:start; border:1px solid #cddacd; background:#fff; color:#244e43; padding:11px 13px; font:inherit; font-size:14px; font-weight:600; line-height:1.4; cursor:pointer; transition:border-color .2s, background .2s; }
+.checklist-service-options button:hover { border-color:#1e594e; background:#f1f5ee; }
+.checklist-service-options button.on { background:#1e594e; border-color:#1e594e; color:#f7f2e8; }
+.checklist-tool button:focus-visible { outline:3px solid #bf7a55; outline-offset:3px; }
+
+.checklist-progress { display:flex; align-items:center; gap:14px; color:#7a8d7e; font-size:13px; font-weight:700; margin-bottom:6px; }
+.checklist-bar { flex:1; height:4px; background:#d8e2d6; border-radius:4px; overflow:hidden; }
+.checklist-bar i { display:block; height:100%; background:#b87957; transition:width .25s; }
+
+.checklist-group { margin-top:18px; }
+.checklist-group h4 { color:#547b6d; font-size:13px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; margin:0 0 6px; }
+[dir="rtl"] .checklist-group h4 { letter-spacing:0; font-size:14px; }
+.checklist-group ul { list-style:none; margin:0; padding:0; border-top:1px solid #e3e9e0; }
+.checklist-group li { display:flex; align-items:flex-start; gap:12px; padding:10px 0; border-bottom:1px solid #e3e9e0; }
+.checklist-group input { flex:none; width:20px; height:20px; margin:2px 0 0; accent-color:#1e594e; cursor:pointer; }
+.checklist-group input:focus-visible { outline:3px solid #bf7a55; outline-offset:2px; }
+.checklist-group label { color:#244e43; font-size:15px; line-height:1.55; cursor:pointer; }
+.checklist-group input:checked + label { color:#7a8d7e; text-decoration:line-through; text-decoration-color:#b87957; }
+
+.checklist-actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:24px; }
+
+@media (max-width:900px) {
+  .checklist-tool { grid-template-columns:1fr; gap:28px; }
+}
+@media (max-width:720px) {
+  .checklist-tool { padding:26px 20px; gap:24px; }
+  .checklist-tool-panel { padding:22px 18px; }
+  .checklist-service-options { grid-template-columns:repeat(2,1fr); }
+  .checklist-actions .btn { width:100%; }
+}
+
+/* ---------- Printed list ---------- */
+@media print {
+  html.is-printing .checklist-tool { position:static; display:block; background:none; border:0; padding:0; }
+  .cl-sheet { color:#000; background:#fff; font-family:'Noto Sans Arabic','Manrope',Arial,sans-serif; font-size:11.5pt; line-height:1.5; text-align:start; }
+  .cl-sheet * { color:#000 !important; background:transparent !important; }
+  .cl-sheet-head { border-bottom:1.5pt solid #000; padding-bottom:8pt; margin-bottom:14pt; }
+  .cl-sheet-head span { font-size:9pt; font-weight:700; letter-spacing:.15em; text-transform:uppercase; }
+  .cl-sheet-head h4 { font-size:20pt; margin:4pt 0; }
+  .cl-sheet-head p { margin:0; font-size:12pt; }
+  .cl-sheet-group { margin-bottom:14pt; break-inside:avoid; }
+  .cl-sheet-group h5 { font-size:12pt; margin:0 0 6pt; padding-inline-start:7pt; border-inline-start:2.5pt solid #000; }
+  .cl-sheet-group ul { list-style:none; margin:0; padding:0; }
+  .cl-sheet-group li { display:flex; align-items:flex-start; gap:9pt; padding:6pt 0; border-bottom:.6pt solid #bbb; }
+  .cl-box { flex:none; width:11pt; height:11pt; border:1pt solid #000; margin-top:3pt; position:relative; }
+  .cl-box.on::after { content:'✓'; position:absolute; inset:-4pt 0 0 1pt; font-size:11pt; font-weight:700; }
+  .cl-sheet-notes { margin-top:14pt; }
+  .cl-sheet-notes span { font-weight:700; }
+  .cl-sheet-notes i { display:block; height:22pt; border-bottom:.6pt solid #999; }
+  .cl-sheet-foot { margin-top:16pt; font-size:8.5pt; color:#555 !important; }
+}
