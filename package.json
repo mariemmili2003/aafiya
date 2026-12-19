@@ -8,6 +8,7 @@
     "emulators": "pnpm --filter @afiya/functions run build && firebase emulators:start",
     "build": "pnpm -r run build",
     "typecheck": "pnpm -r run typecheck",
+    "test": "firebase emulators:exec --only auth,firestore --project demo-afiya 'pnpm --filter @afiya/functions run test'",
     "deploy": "pnpm run build && firebase deploy"
   },
   "private": true,

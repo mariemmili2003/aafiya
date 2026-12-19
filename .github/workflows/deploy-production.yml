@@ -1,6 +1,6 @@
 name: Deploy to production
 
-# When a PR is merged (i.e. on every push to main): build and deploy Hosting,
+# When a PR is merged (i.e. on every push to main): build, test, and deploy Hosting,
 # Cloud Functions, Firestore rules/indexes and Storage rules to production.
 
 on:
@@ -47,6 +47,21 @@ jobs:
       - run: pnpm run typecheck
 
       - run: pnpm run build
+
+      # Java runs the Firestore emulator used by the tests.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Cache Firebase emulators
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+
+      # API and security-rules tests against local emulators (demo project, no real data).
+      - run: pnpm test
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2

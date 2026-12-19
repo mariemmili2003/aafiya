@@ -15,15 +15,14 @@ service cloud.firestore {
       return signedIn() && request.auth.token.admin == true;
     }
 
-    // Each user can read and update their own profile; admins can read all.
-    // Creation is done server-side (Admin SDK bypasses these rules). Clients may
-    // not change createdAt or role — role only mirrors the admin custom claim —
-    // nor accountType / professional (set by POST /api/profile; verification is admin-only).
+    // Each user can read their own profile; admins can read all.
+    // Nobody writes from the browser: profiles are created and changed only by
+    // the API (functions/src/api.ts, Admin SDK, which bypasses these rules), so
+    // fields like accountType or verificationStatus cannot be forged.
     match /users/{uid} {
-      allow read: if isOwner(uid) || isAdmin();
-      allow update: if isOwner(uid)
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['createdAt', 'role', 'accountType', 'professional']);
-      allow create, delete: if false;
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
     }
 
     // Everything else is denied until a rule is added for it.

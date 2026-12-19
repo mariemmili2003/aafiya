@@ -1,6 +1,6 @@
 # Afiya
 
-Landing page for Afiya, a Tunisian care-services platform helping families discover healthcare and personal assistance. Bilingual: Tunisian Arabic (Darija, RTL) and French.
+Afiya, a Tunisian care-services platform helping families discover healthcare and personal assistance. Bilingual: Tunisian Arabic (Darija, RTL) and French.
 
 Runs entirely on Firebase:
 
@@ -41,7 +41,24 @@ pnpm dev              # in a second terminal: Vite on http://localhost:5173, /ap
 
 With `VITE_USE_FIREBASE_EMULATORS=true` and no project values, everything runs against the offline `demo-afiya` project. Run `pnpm --filter @afiya/functions run build:watch` to have the emulator pick up function changes live.
 
-Other commands: `pnpm typecheck`, `pnpm build`, `pnpm deploy` (manual full deploy).
+Other commands: `pnpm typecheck`, `pnpm build`, `pnpm test` (see below), `pnpm deploy` (manual full deploy).
+
+## Tests
+
+```bash
+pnpm test
+```
+
+Starts the Auth and Firestore emulators on the offline `demo-afiya` project, runs the tests in `functions/test/`, then stops them. Needs Java. The tests refuse to run against anything but a `demo-*` emulator project.
+
+- `functions/test/api.test.ts`: every API route, including rejected tokens of deleted, disabled or revoked accounts.
+- `functions/test/rules.test.ts`: Firestore security rules (who can read and write `users/{uid}`).
+
+They also run on every pull request and before every production deploy.
+
+## Sign-in
+
+Email/password and Google (`useAuth()` in `apps/web/src/lib/auth.tsx`). Everyone chooses **patient** or **professional** once: in the sign-up form, or, after a first Google sign-in, in a short "complete your account" step. The choice is saved by `POST /api/profile`; professionals start as `pending` verification.
 
 ## API
 
@@ -49,13 +66,14 @@ Other commands: `pnpm typecheck`, `pnpm build`, `pnpm deploy` (manual full deplo
 |---|---|---|
 | `GET /api/health` | none | `{ "status": "ok" }` |
 | `GET /api/me` | `Authorization: Bearer <Firebase ID token>` | Returns the caller (incl. `admin: true/false`) and creates `users/{uid}` in Firestore on first call |
+| `POST /api/profile` | ID token | Saves `accountType` (`patient` or `professional`, cannot be changed later), `displayName`, `governorate`; professionals also send `specialty` (0-5) and `subSpecialty` and start as `verificationStatus: pending` |
 | `GET /api/admin/users` | ID token with the `admin` claim | Lists the 50 newest user profiles |
 
-From the web app: `apiFetch('/me')` attaches the token automatically.
+From the web app: `apiFetch('/me')` attaches the token automatically. Tokens are checked for revocation, so deleted, disabled or signed-out-everywhere accounts get `401` at once.
 
 ## Security rules (starting point)
 
-- **Firestore:** users may read and update only `users/{uid}` (their own, and not `createdAt` or `role`); admins can read every profile; everything else is denied.
+- **Firestore:** users may read only their own `users/{uid}`; admins can read every profile. Nobody writes from the browser: all writes go through the API. Everything else is denied.
 - **Storage:** `users/{uid}/**` is private to that user (images/PDF, < 10 MB), admins can read it; `public/**` is world-readable and only admins can upload (< 25 MB); everything else is denied.
 
 Add rules alongside new collections/paths — the default is deny.
@@ -64,8 +82,8 @@ Add rules alongside new collections/paths — the default is deny.
 
 | Workflow | Trigger | Does |
 |---|---|---|
-| `pr-preview.yml` | every PR to `main` | install → typecheck → build → deploy Hosting to preview channel `pr-<number>` (expires in 7 days); the action comments the URL on the PR |
-| `deploy-production.yml` | push to `main` (i.e. a merged PR), or manual run | install → typecheck → build → `firebase deploy --only hosting,functions,firestore,storage` |
+| `pr-preview.yml` | every PR to `main` | install → typecheck → build → test → deploy Hosting to preview channel `pr-<number>` (expires in 7 days); the action comments the URL on the PR |
+| `deploy-production.yml` | push to `main` (i.e. a merged PR), or manual run | install → typecheck → build → test → `firebase deploy --only hosting,functions,firestore,storage` |
 | `manage-admin.yml` | manual run from `main` | grant or revoke the `admin` role for an email (see below) |
 
 Preview channels only cover Hosting: a preview's `/api` calls reach the **production** functions and data. PRs from forks get checks but no preview (no access to secrets).
@@ -93,11 +111,11 @@ FIREBASE_PROJECT_ID=demo-afiya ADMIN_EMAIL=you@example.com node functions/script
 
 1. **Firebase project** — create it in the [Firebase console](https://console.firebase.google.com) and upgrade to the **Blaze** plan (required for Cloud Functions).
 2. **Enable products:**
-   - Authentication → enable the sign-in providers you want (Email/Password and Google are wired in `useAuth()`); add your Hosting domain(s) under Authorized domains.
+   - Authentication → enable Email/Password and Google; add your Hosting domain(s) under Authorized domains. Google sign-in only works on listed domains, so PR preview addresses must be added there too to test it.
    - Firestore → create database (e.g. `eur3` or `europe-west1`, production mode).
    - Storage → get started (same region family).
 3. **Web app config** — Project settings → Your apps → add a Web app; copy its config into `apps/web/.env.local` for local use against the real project.
-4. **Project ID** — replace `your-firebase-project-id` in `.firebaserc`.
+4. **Project ID** — set it in `.firebaserc` (currently `afiya-bcf77`).
 5. **Service account for CI** — Google Cloud console → IAM → Service accounts → create one with these roles:
    Firebase Admin, Cloud Functions Admin, Service Account User, Artifact Registry Administrator, API Keys Viewer.
    Create a JSON key for it.

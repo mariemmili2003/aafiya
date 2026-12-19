@@ -5,6 +5,12 @@
 .auth-tabs button.on { background:#faf8ef; color:#173e37; box-shadow:0 2px 8px rgba(37,77,62,.1); }
 .auth-dialog .auth-title { font-size:24px; margin:0 0 18px; }
 .auth-form { display:grid; gap:14px; }
+.auth-dialog .auth-google { width:100%; justify-content:center; gap:10px; border:1px solid #cfd9cd; background:#fffdf6; color:#173e37; font-weight:700; }
+.auth-dialog .auth-google:hover { background:#f3f1e6; }
+.auth-dialog .auth-google:disabled { opacity:.6; cursor:wait; }
+.auth-google svg { width:20px; height:20px; flex:none; }
+.auth-or { display:flex; align-items:center; gap:12px; margin:16px 0; color:#6a8277; font-size:13px; }
+.auth-or::before, .auth-or::after { content:''; flex:1; height:1px; background:#d6dfd4; }
 .auth-intro { margin:0; }
 .auth-types { border:0; padding:0; margin:0; display:grid; gap:8px; }
 .auth-types legend { font-size:13px; font-weight:700; color:#4d6b60; margin-bottom:8px; padding:0; }

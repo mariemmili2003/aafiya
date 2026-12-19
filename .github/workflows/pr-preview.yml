@@ -1,6 +1,6 @@
 name: PR checks & preview
 
-# On every pull request to main: typecheck, build, and deploy the web app to a
+# On every pull request to main: typecheck, build, run the tests, and deploy the web app to a
 # temporary Firebase Hosting preview channel. The preview URL is posted as a
 # comment on the PR. Note: preview channels only cover Hosting — /api calls
 # from a preview hit the production Cloud Functions, Firestore and Storage.
@@ -46,6 +46,21 @@ jobs:
       - run: pnpm run typecheck
 
       - run: pnpm run build
+
+      # Java runs the Firestore emulator used by the tests.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Cache Firebase emulators
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+
+      # API and security-rules tests against local emulators (demo project, no real data).
+      - run: pnpm test
 
       # Secrets are not available to PRs from forks, so only deploy previews
       # for branches pushed to this repository.

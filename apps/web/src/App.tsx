@@ -219,6 +219,8 @@ function App() {
 
   const openAuth = (mode: AuthMode, type: AccountType = 'patient') => { setMenuOpen(false); setAuthState({ mode, type }); };
   const closeAuth = useCallback(() => setAuthState(null), []);
+  // Bumped after sign-in or profile completion so the account page reloads the profile.
+  const [accountKey, setAccountKey] = useState(0);
 
   // Small info dialogs (contact, terms).
   useEffect(() => {
@@ -464,7 +466,7 @@ function App() {
 
       {!isHome && <main className="subpage">
         {route === 'privacy' && <PrivacyPolicy language={language} onNavigateHome={() => navigate('/')} />}
-        {route === 'account' && <AccountPage language={language} onLogin={() => openAuth('login')} onSignedOut={() => navigate('/')} />}
+        {route === 'account' && <AccountPage key={accountKey} language={language} onLogin={() => openAuth('login')} onSignedOut={() => navigate('/')} onCompleteProfile={() => openAuth('complete')} />}
       </main>}
 
       <footer className="footer">
@@ -493,7 +495,7 @@ function App() {
         initialType={authState.type}
         onModeChange={mode => setAuthState(state => state && { ...state, mode })}
         onClose={closeAuth}
-        onSuccess={() => { setAuthState(null); navigate('/espace'); }}
+        onSuccess={() => { setAuthState(null); setAccountKey(k => k + 1); navigate('/espace'); }}
         onOpenPrivacy={() => { setAuthState(null); navigate('/confidentialite'); }}
       />}
 

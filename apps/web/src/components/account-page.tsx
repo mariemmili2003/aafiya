@@ -28,6 +28,7 @@ const copy = {
     proStatus: 'حالة البروفايل', pending: 'في انتظار التثبّت', verified: 'متثبّت منو',
     proPendingText: 'بروفايلك موش منشور. باش نتصلو بيك باش نطلبو الوثائق (الشهادة، الترخيص…) قبل النشر.',
     specialty: 'الاختصاص', governorate: 'الولاية', email: 'الإيميل',
+    completeTitle: 'حسابك موش كامل', completeText: 'قلّنا إذا إنتي مريض ولا مهني صحّة باش نحضّرولك الفضاء المناسب.', completeButton: 'كمّل حسابي',
   },
   fr: {
     hello: 'Bonjour', patientSpace: 'Espace patient', proSpace: 'Espace professionnel', signOut: 'Se déconnecter',
@@ -39,12 +40,15 @@ const copy = {
     proStatus: 'Statut du profil', pending: 'En attente de vérification', verified: 'Vérifié',
     proPendingText: 'Votre profil n’est pas publié. Nous vous contacterons pour demander vos documents (diplôme, autorisation d’exercer…) avant toute publication.',
     specialty: 'Spécialité', governorate: 'Gouvernorat', email: 'E-mail',
+    completeTitle: 'Votre compte n’est pas finalisé', completeText: 'Dites-nous si vous êtes patient ou professionnel de santé pour préparer le bon espace.', completeButton: 'Finaliser mon compte',
   },
 };
 
 const tabIcons = [Pill, CalendarCheck, HandHeart];
 
-export function AccountPage({ language, onLogin, onSignedOut }: { language: Language; onLogin: () => void; onSignedOut: () => void }) {
+type Props = { language: Language; onLogin: () => void; onSignedOut: () => void; onCompleteProfile: () => void };
+
+export function AccountPage({ language, onLogin, onSignedOut, onCompleteProfile }: Props) {
   const t = copy[language];
   const { user, loading, signOut } = useAuth();
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -107,6 +111,15 @@ export function AccountPage({ language, onLogin, onSignedOut }: { language: Lang
       </header>
 
       {profileError && <p className="account-warning" role="status">{t.profileError}</p>}
+
+      {/* e.g. a first Google sign-in where the dialog was closed before choosing patient/professional */}
+      {!profileError && profile && !profile.accountType && (
+        <section className="account-card account-complete" data-testid="account-complete">
+          <h2>{t.completeTitle}</h2>
+          <p>{t.completeText}</p>
+          <button type="button" className="btn btn-primary" onClick={onCompleteProfile} data-testid="button-complete-profile">{t.completeButton}</button>
+        </section>
+      )}
 
       {isPro ? (
         <section className="account-card">

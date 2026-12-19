@@ -5,7 +5,11 @@ import { logger } from 'firebase-functions';
 
 type AuthedRequest = Request & { user: DecodedIdToken };
 
-/** Verifies the Firebase Auth ID token sent as `Authorization: Bearer <token>`. */
+/**
+ * Verifies the Firebase Auth ID token sent as `Authorization: Bearer <token>`.
+ * `checkRevoked` also rejects tokens of deleted or disabled accounts and of
+ * sessions revoked with revokeRefreshTokens (ID tokens otherwise live 1 hour).
+ */
 async function requireAuth(req: Request, res: Response, next: NextFunction) {
   const header = req.get('Authorization') ?? '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
@@ -14,7 +18,7 @@ async function requireAuth(req: Request, res: Response, next: NextFunction) {
     return;
   }
   try {
-    (req as AuthedRequest).user = await getAuth().verifyIdToken(token);
+    (req as AuthedRequest).user = await getAuth().verifyIdToken(token, true);
     next();
   } catch (error) {
     logger.warn('Invalid ID token', error);
