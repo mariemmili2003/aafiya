@@ -1,327 +1,380 @@
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, type MouseEvent, useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Activity, ArrowLeft, ArrowRight, BookOpen,
-  BriefcaseMedical, Check, ClipboardList, HeartHandshake,
-  MapPin, Menu, Search, ShieldCheck, Stethoscope, UserRound,
-  UsersRound, X,
+  ArrowLeft, ArrowRight, BookOpen, BriefcaseMedical, Footprints, HandHeart, HeartHandshake,
+  HeartPulse, HousePlus, MapPin, Menu, PersonStanding, Search, ShieldCheck, Stethoscope, UserRound, X,
 } from 'lucide-react';
 
-type Language = 'ar' | 'fr';
-type ModalKind = 'download' | 'login' | 'professional' | 'contact' | 'privacy' | 'terms' | 'social' | null;
+import { AccountPage } from './components/account-page';
+import { AuthDialog, type AuthMode } from './components/auth-dialog';
+import { EmergencyBar } from './components/emergency-bar';
+import { FamilyNotebook } from './components/family-notebook';
+import { Faq } from './components/faq';
+import { PrivacyPolicy } from './components/privacy-policy';
+import { useAuth } from './lib/auth';
+import { type AccountType, type Language, REEDUCATION, governorates, reeducationTypes, services } from './lib/catalog';
+
+type InfoKind = 'contact' | 'terms' | null;
 
 const copy = {
   ar: {
-    langLabel: 'Français', nav: ['الخدمات', 'كيفاش تخدم', 'علاش Afiya', 'للمهنيين'],
-    login: 'دخول', heroKicker: 'الرعاية الصحية، أقرب لعايلتك',
+    langLabel: 'Français', nav: ['شنوّة Afiya', 'الخدمات', 'الدفتر المجاني', 'للمهنيين'],
+    login: 'دخول', register: 'اعمل حساب', mySpace: 'فضائي',
+    heroKicker: 'الرعاية الصحية، أقرب لعايلتك',
     heroTitle: 'تلقى الرعاية اللي تستحقّها عايلتك، بكل طمأنينة.',
-    heroIntro: 'Afiya تعاونك تكتشف خدمات الصحة والعناية في تونس — بطريقة واضحة، قريبة، وعلى قدّ احتياجات عايلتك.',
-    serviceLabel: 'شنوّة الخدمة اللي تلوج عليها؟', servicePlaceholder: 'مثال: تمريض، علاج طبيعي…',
-    locationLabel: 'وين؟', locationPlaceholder: 'اختار الولاية', searchButton: 'لوّج',
-    searchHint: 'اختار خدمة وولاية باش تعرف أكثر على الخيارات المتوفّرة في Afiya.',
-    trust: ['خدمات متنوّعة', 'تجربة واضحة للعائلات', 'من تونس ولتونس', 'التحقّق من المهنيين قيد التطوير'],
-    categoryKicker: 'خدمات على قدّ الحاجة', categoryTitle: 'الرعاية موش كيف كيف. تلقى اللي يناسبكم.',
-    categoryIntro: 'من المتابعة الصحية للعناية اليومية، اكتشف المجالات اللي تجمعها Afiya في بلاصة وحدة.',
-    catNames: ['خدمات صحية', 'شبه طبية', 'علاج طبيعي', 'إعادة التأهيل', 'رعاية ومرافقة', 'مساعدة شخصية'],
-    catDescriptions: ['اكتشف الأطباء والاختصاصيين في الصحة.', 'مرافقة تمريضية وخدمات شبه طبية.', 'علاج طبيعي وتمارين بالتنسيق مع المختص.', 'مرافقة في مسار إعادة التأهيل واسترجاع القدرات.', 'مساندة إنسانية في اليومي وللعايلة.', 'مساعدة شخصية في الأنشطة اليومية والعناية في الدار.'],
-    resultsTitle: 'المجالات اللي تطابق بحثك', noMatches: 'ما لقيناش مجال مطابق. جرّب كلمات أخرى.',
-    noListings: 'قائمة المهنيين في الولاية هاذي مازالت موش متوفّرة على Afiya. ما نعرضوش أسماء ولا مواعيد غير مؤكّدة.',
-    categorySelected: 'اخترت: ', reset: 'امسح الاختيار',
-    howKicker: 'بكل وضوح', howTitle: 'خطوات بسيطة، من أوّل بحث لأول تواصل.',
-    howIntro: 'نحبّو نوصلولك للمعلومة بطريقة مفهومة، من غير وعود زايدة.',
+    heroIntro: 'Afiya تجمع خدمات الصحة، إعادة التأهيل والمرافقة في تونس، باش تلقى المهني المناسب قريب منك.',
+    servicePlaceholder: 'شنوّة الخدمة؟', reeducationPlaceholder: 'نوع إعادة التأهيل', locationPlaceholder: 'الولاية',
+    searchButton: 'لوّج', serviceAria: 'نوع الخدمة', reeducationAria: 'نوع إعادة التأهيل', locationAria: 'الولاية',
+    chooseService: 'اختار خدمة باش نبداو.',
+    notListed: (what: string, where: string) => `المهنيين في «${what}»${where ? ` في ${where}` : ''} مازالوا موش مسجّلين على Afiya. ما نعرضو حتى اسم موش متثبّت منو.`,
+    notifyMe: 'اعمل حساب ونعلموك أوّل ما يتوفّرو',
+    heroPro: 'إنتي مهني صحّة؟ سجّل بروفايلك',
+    aboutKicker: 'شنوّة Afiya؟', aboutTitle: 'منصّة تونسية تقرّبك من الرعاية اللي تحتاجها.',
+    aboutText: 'برشا عايلات ما يعرفوش وين يلقاو ممرّض، مختصّ في إعادة التأهيل ولا مرافِق للدار. Afiya تجمعهم في بلاصة وحدة، بمعلومات واضحة ومهنيين متثبّت منهم.',
+    about: [
+      ['قريبة منك', 'لوّج حسب الخدمة والولاية، في الـ24 ولاية.'],
+      ['مهنيين متثبّت منهم', 'حتى بروفايل ما يتنشر قبل ما نتثبّتو من الوثائق.'],
+      ['أكثر من العيادة', 'صحة، شبه طبي، إعادة تأهيل، مرافقة ومساعدة في الدار.'],
+    ],
+    categoryKicker: 'الخدمات', categoryTitle: 'ستّة مجالات، باش تلقى اللي يناسبك.',
+    catDescriptions: ['أطباء واختصاصيين في الصحة.', 'تمريض وخدمات شبه طبية في الدار.', 'علاج طبيعي وتمارين مع مختصّ.', '', 'مساندة إنسانية في اليومي وللعايلة.', 'مساعدة في الأنشطة اليومية والعناية في الدار.'],
+    howKicker: 'كيفاش تخدم', howTitle: 'ثلاثة خطوات وبرّه.',
     steps: [
-      ['حدّد شنوّة تحتاج', 'اختار نوع الخدمة والولاية اللي تناسبك. تنجّم تبدأ حتى كانك مازلت تستكشف.'],
-      ['اكتشف المجالات', 'تعرّف على أنواع العناية المتوفّرة والمعلومات اللي تهمّك قبل ما تاخو قرار.'],
-      ['تواصل وقت تكون جاهز', 'كي تتوفّر معلومات التواصل على المنصّة، تنجّم تتصل مباشرة بالمهني أو بمقدّم الخدمة.'],
+      ['اعمل حسابك المجاني', 'كمريض ولا عايلة، ولا كمهني صحّة.'],
+      ['قول شنوّة تحتاج', 'اختار الخدمة والولاية.'],
+      ['تواصل مع المهني', 'أوّل ما يتسجّلو المهنيين في ولايتك، تنجّم تتصل بيهم مباشرة.'],
     ],
-    whyKicker: 'Afiya، على طريقتنا', whyTitle: 'خاطر العناية تبدأ بالثقة وباللي يفهمك.',
-    why: [
-      ['قريبة من واقعنا', 'منصّة تونسية، تتعامل مع احتياجات العائلات والمناطق في تونس.'],
-      ['المعلومة قبل كل شيء', 'نوضّحلك شنوّة معروف وشنوّة مازال قيد التطوير، بلا وعود ولا نتائج مضمونة.'],
-      ['العناية أوسع من العيادة', 'نجمعو مجالات الصحة، التأهيل، الرعاية والمساعدة الشخصية.'],
-    ],
-    verification: 'التحقّق من مقدّمي الخدمات مازال قيد التطوير. للمهنيين المرخّص لهم، نعملو على التثبّت من المؤهّلات والتراخيص. ولمقدّمي المساعدة الشخصية، التثبّت يكون من الهوية والمعلومات المرجعية المناسبة — موش نفس التحقّق المهني.',
-    gift: 'هدية مجانية من Afiya ❤️', organizerTitle: 'دفتر صحة العايلة',
-    organizerSubtitle: 'كل ما يهمّ صحة وعناية عايلتك، منظّم في بلاصة وحدة.',
-    organizerDescription: 'مواعيد الأطباء، الأدوية، التحاليل، وأرقام المهنيين الصحيين... الكل تنجّم تنظّمو وتلقاه وقت تحتاجو.',
-    organizerButton: 'حمّل دفترِك المجاني',
-    organizerHelper: 'مجاني · ساهل للاستعمال · تنجّم تطبعو ولا تستعملو ديجيتال',
-    notebook: 'دفتر صحة العايلة', notebookTabs: ['مواعيد', 'أدوية', 'تحاليل'], row1: 'الموعد الجاي', row2: 'ملاحظات صحية', row3: 'أرقام مهمّة', mockLabel: 'نموذج توضيحي',
-    proKicker: 'للمهنيين ومقدّمي الخدمات', proTitle: 'تقدّم خدمات في الصحة ولا العناية؟', proText: 'Afiya تخدم على فضاء يجمع المهنيين ومقدّمي الخدمات بالعائلات. سجّل اهتمامك باش توصلك معلومات وقت يكون الانضمام متاح.',
-    proButton: 'عبّر على اهتمامك', finalKicker: 'نبدأو من احتياجكم', finalTitle: 'كل عايلة عندها حكايتها.', finalText: 'اكتشف مجالات العناية، وخلّي بحثك يبدأ من الحاجة اللي تهمّكم اليوم.',
-    browseButton: 'اكتشف الخدمات', finalProButton: 'للمهنيين', footerTag: 'الرعاية الصحية والعناية، أقرب للعايلة التونسية.',
-    footerRights: 'Afiya. جميع الحقوق محفوظة.', footerNote: 'منصّة في طور التطوير.',
-    downloadTitle: 'دفتر صحة العايلة', downloadText: 'الـPDF قاعد يتحضّر وماهوش متوفّر للتحميل توّة. ما عملنا حتى تحميل وهمي — ارجع للصفحة قريب باش تلقاه وقت يكون حاضر.',
-    close: 'سكّر', understood: 'واضح', loginTitle: 'الدخول لـAfiya', loginText: 'تسجيل الدخول موش متاح توّة. المنصّة في طور التطوير، وما نطلبوش معلومات حسابك في المرحلة هاذي.',
-    professionalTitle: 'خلّينا على تواصل', professionalText: 'الانضمام للمهنيين مازال موش مفتوح. ما فماش فورم ولا طريقة تسجيل في الوقت الحالي.',
-    sendInterest: 'واضح', contactTitle: 'التواصل مع Afiya', contactText: 'معلومات التواصل الرسمية مازالت موش منشورة. ما تبعثش معلومات صحية ولا شخصية عبر قنوات غير مؤكّدة.',
-    privacyTitle: 'الخصوصية', privacyText: 'الصفحة هاذي ما فيهاش فورم ولا تجمع معلومات شخصية. سياسة الخصوصية التفصيلية باش تكون متاحة قبل ما نطلبو أي معلومات.',
-    termsTitle: 'شروط الاستخدام', termsText: 'Afiya مازالت في طور التطوير. شروط استعمال الخدمات باش تكون متاحة قبل فتح التسجيل أو الحجز.',
-    socialTitle: 'صفحاتنا الرسمية', socialText: 'صفحات Afiya الرسمية على شبكات التواصل باش نضيفوها وقت تكون جاهزة. ما فماش حسابات مؤكّدة توّة.',
-    searchAria: 'بحث عن خدمة صحية أو مساعدة', locationAria: 'اختيار الولاية', mobileMenu: 'حلّ القائمة', closeMenu: 'سكّر القائمة', footerServices: 'الخدمات', footerPro: 'للمهنيين', footerAbout: 'على Afiya', footerContact: 'اتصل بينا', footerPrivacy: 'الخصوصية', footerTerms: 'شروط الاستخدام', footerSocial: 'شبكات التواصل',
-    artNote: ['العناية تبدأ', 'بخطوة واضحة.'], artLabel: 'معاكم، خطوة بخطوة', homeAria: 'Afiya — الصفحة الرئيسية', governorateLabel: 'الولاية: ',
-    titleMeta: 'Afiya — الرعاية اللي تناسب عايلتك', descriptionMeta: 'اكتشف خدمات الصحة، شبه الطبية، إعادة التأهيل، الرعاية والمساعدة الشخصية في تونس مع Afiya.',
+    gift: 'هدية مجانية', organizerTitle: 'دفتر صحة العايلة',
+    organizerSubtitle: 'مواعيد، أدوية، تحاليل وأرقام مهمّة: الكل في دفتر واحد.',
+    organizerDescription: 'دفتر من 6 صفحات تطبعو وتعمّرو بيدك. ما يلزمكش حساب.',
+    proKicker: 'للمهنيين', proTitle: 'تقدّم خدمات في الصحة ولا المرافقة؟',
+    proText: 'سجّل بروفايلك مجانا. بعد ما نتثبّتو من الوثائق متاعك، العايلات في ولايتك ينجّمو يلقاوك.',
+    proButton: 'اعمل حسابك المهني',
+    finalTitle: 'ابدا اليوم، بالمجان.', finalText: 'اعمل حسابك وكون أوّل من يعرف كي يتوفّرو المهنيين في ولايتك.',
+    finalPatient: 'اعمل حسابي', finalPro: 'أنا مهني',
+    footerTag: 'الرعاية الصحية والعناية، أقرب للعايلة التونسية.', footerRights: 'Afiya. جميع الحقوق محفوظة.', footerNote: 'منصّة في طور التطوير.',
+    footerContact: 'اتصل بينا', footerPrivacy: 'الخصوصية', footerTerms: 'شروط الاستخدام', footerFaq: 'أسئلة متكرّرة',
+    contactTitle: 'التواصل مع Afiya', contactText: 'معلومات التواصل الرسمية مازالت موش منشورة. ما تبعثش معلومات صحية ولا شخصية عبر قنوات غير مؤكّدة.',
+    termsTitle: 'شروط الاستخدام', termsText: 'شروط استعمال Afiya قاعدة تتحضّر وباش تتنشر قبل فتح البحث على المهنيين.',
+    close: 'سكّر', understood: 'واضح', mobileMenu: 'حلّ القائمة', closeMenu: 'سكّر القائمة', homeAria: 'Afiya — الصفحة الرئيسية',
+    artLabel: 'معاكم، خطوة بخطوة',
+    titleMeta: 'Afiya — الرعاية اللي تناسب عايلتك', descriptionMeta: 'لوّج على خدمات الصحة، شبه الطبية، إعادة التأهيل والمرافقة في تونس مع Afiya.',
   },
   fr: {
-    langLabel: 'العربية', nav: ['Services', 'Comment ça marche', 'Pourquoi Afiya', 'Professionnels'],
-    login: 'Connexion', heroKicker: 'Les soins, plus proches de votre famille',
+    langLabel: 'العربية', nav: ['Afiya', 'Services', 'Carnet gratuit', 'Professionnels'],
+    login: 'Connexion', register: 'S’inscrire', mySpace: 'Mon espace',
+    heroKicker: 'Les soins, plus proches de votre famille',
     heroTitle: 'Trouvez les soins dont votre famille a besoin, en toute confiance.',
-    heroIntro: 'Afiya vous aide à découvrir des services de santé et d’accompagnement en Tunisie — avec clarté, proximité et selon les besoins de votre famille.',
-    serviceLabel: 'Quel service recherchez-vous ?', servicePlaceholder: 'Ex. soins infirmiers, kiné…',
-    locationLabel: 'Où ?', locationPlaceholder: 'Choisir un gouvernorat', searchButton: 'Rechercher',
-    searchHint: 'Choisissez un service et un gouvernorat pour découvrir les options présentées sur Afiya.',
-    trust: ['Des services variés', 'Une expérience claire pour les familles', 'De Tunisie, pour la Tunisie', 'Vérification des prestataires en préparation'],
-    categoryKicker: 'Des services selon vos besoins', categoryTitle: 'Chaque parcours est différent. Trouvons le bon point de départ.',
-    categoryIntro: 'Du suivi de santé à l’accompagnement au quotidien, découvrez les domaines réunis par Afiya.',
-    catNames: ['Soins de santé', 'Paramédical', 'Kinésithérapie', 'Rééducation', 'Accompagnement', 'Aide personnelle'],
-    catDescriptions: ['Découvrez les médecins et spécialistes de santé.', 'Soins infirmiers et services paramédicaux.', 'Kinésithérapie et exercices en lien avec un professionnel.', 'Un accompagnement dans le parcours de rééducation.', 'Un soutien humain au quotidien, pour vous et vos proches.', 'Une aide adaptée aux activités de tous les jours et aux soins à domicile.'],
-    resultsTitle: 'Domaines correspondant à votre recherche', noMatches: 'Aucun domaine ne correspond. Essayez d’autres mots.',
-    noListings: 'Les professionnels de ce gouvernorat ne sont pas encore répertoriés sur Afiya. Nous n’affichons aucun nom ni rendez-vous non confirmé.',
-    categorySelected: 'Sélection : ', reset: 'Effacer la sélection',
-    howKicker: 'En toute clarté', howTitle: 'Quelques étapes, de la recherche au premier contact.',
-    howIntro: 'Nous voulons rendre l’information facile à comprendre, sans promesses excessives.',
+    heroIntro: 'Afiya réunit santé, rééducation et accompagnement en Tunisie, pour trouver le bon professionnel près de chez vous.',
+    servicePlaceholder: 'Quel service ?', reeducationPlaceholder: 'Type de rééducation', locationPlaceholder: 'Gouvernorat',
+    searchButton: 'Rechercher', serviceAria: 'Type de service', reeducationAria: 'Type de rééducation', locationAria: 'Gouvernorat',
+    chooseService: 'Choisissez un service pour commencer.',
+    notListed: (what: string, where: string) => `Les professionnels en « ${what} »${where ? ` à ${where}` : ''} ne sont pas encore répertoriés sur Afiya. Nous n’affichons aucun profil non vérifié.`,
+    notifyMe: 'Créer un compte pour être prévenu·e',
+    heroPro: 'Vous êtes professionnel de santé ? Créez votre profil',
+    aboutKicker: 'Qu’est-ce qu’Afiya ?', aboutTitle: 'Une plateforme tunisienne qui vous rapproche des bons soins.',
+    aboutText: 'Trouver une infirmière, un orthophoniste ou une aide à domicile reste difficile pour beaucoup de familles. Afiya les réunit au même endroit, avec des informations claires et des professionnels vérifiés.',
+    about: [
+      ['Près de chez vous', 'Recherchez par service et par gouvernorat, partout en Tunisie.'],
+      ['Des profils vérifiés', 'Aucun profil n’est publié avant la vérification de ses documents.'],
+      ['Au-delà du cabinet', 'Santé, paramédical, rééducation, accompagnement et aide à domicile.'],
+    ],
+    categoryKicker: 'Services', categoryTitle: 'Six domaines, pour trouver ce qui vous convient.',
+    catDescriptions: ['Médecins et spécialistes de santé.', 'Soins infirmiers et paramédicaux à domicile.', 'Kinésithérapie et exercices avec un professionnel.', '', 'Un soutien humain au quotidien, pour vous et vos proches.', 'Une aide pour les gestes du quotidien et les soins à domicile.'],
+    howKicker: 'Comment ça marche', howTitle: 'Trois étapes, c’est tout.',
     steps: [
-      ['Précisez votre besoin', 'Choisissez un type de service et un gouvernorat. Vous pouvez commencer même si vous explorez encore.'],
-      ['Découvrez les domaines', 'Parcourez les types de soins proposés et les informations utiles avant de prendre une décision.'],
-      ['Contactez au bon moment', 'Lorsque les coordonnées seront disponibles sur la plateforme, vous pourrez contacter directement le professionnel ou le prestataire.'],
+      ['Créez votre compte gratuit', 'En tant que patient ou famille, ou en tant que professionnel de santé.'],
+      ['Précisez votre besoin', 'Choisissez le service et le gouvernorat.'],
+      ['Contactez le professionnel', 'Dès que des professionnels sont répertoriés dans votre gouvernorat, contactez-les directement.'],
     ],
-    whyKicker: 'Afiya, à notre façon', whyTitle: 'Parce que prendre soin commence par la confiance et l’écoute.',
-    why: [
-      ['Ancrée dans notre quotidien', 'Une plateforme tunisienne, attentive aux besoins des familles et des régions de Tunisie.'],
-      ['La clarté avant tout', 'Nous distinguons ce qui est disponible de ce qui est en préparation, sans promesses ni résultats garantis.'],
-      ['Le soin ne s’arrête pas au cabinet', 'Nous réunissons santé, rééducation, accompagnement et aide personnelle.'],
-    ],
-    verification: 'La vérification des prestataires est en préparation. Pour les professionnels réglementés, nous travaillons à contrôler les qualifications et autorisations. Pour l’aide personnelle, les contrôles porteront sur l’identité et des références adaptées — il ne s’agit pas d’une validation de qualification médicale.',
-    gift: 'Un cadeau gratuit d’Afiya ❤️', organizerTitle: 'Le carnet santé de la famille',
-    organizerSubtitle: 'Tout ce qui compte pour la santé et le bien-être de votre famille, organisé au même endroit.',
-    organizerDescription: 'Rendez-vous médicaux, médicaments, analyses et coordonnées des professionnels de santé… organisez vos informations et retrouvez-les quand vous en avez besoin.',
-    organizerButton: 'Recevoir votre carnet gratuit',
-    organizerHelper: 'Gratuit · Facile à utiliser · À imprimer ou à utiliser en version numérique',
-    notebook: 'Carnet santé de la famille', notebookTabs: ['Rendez-vous', 'Médicaments', 'Analyses'], row1: 'Prochain rendez-vous', row2: 'Notes de santé', row3: 'Contacts utiles', mockLabel: 'Aperçu illustratif',
-    proKicker: 'Professionnels et prestataires', proTitle: 'Vous proposez des soins ou des services d’accompagnement ?', proText: 'Afiya prépare un espace pour rapprocher professionnels, prestataires et familles. Manifestez votre intérêt pour recevoir les informations lorsque les inscriptions seront ouvertes.',
-    proButton: 'Manifester mon intérêt', finalKicker: 'Commençons par votre besoin', finalTitle: 'Chaque famille a son histoire.', finalText: 'Explorez les domaines de soins et commencez votre recherche par ce qui compte pour vous aujourd’hui.',
-    browseButton: 'Découvrir les services', finalProButton: 'Espace professionnels', footerTag: 'Les soins et l’accompagnement, plus proches des familles tunisiennes.',
-    footerRights: 'Afiya. Tous droits réservés.', footerNote: 'Plateforme en développement.',
-    downloadTitle: 'Le carnet santé de la famille', downloadText: 'Le PDF est en préparation et n’est pas encore disponible au téléchargement. Aucun faux téléchargement n’a été lancé — revenez bientôt pour le retrouver lorsqu’il sera prêt.',
-    close: 'Fermer', understood: 'Compris', loginTitle: 'Connexion à Afiya', loginText: 'La connexion n’est pas encore disponible. La plateforme est en développement et ne vous demande aucune information de compte à ce stade.',
-    professionalTitle: 'Restons en contact', professionalText: 'Les inscriptions des professionnels ne sont pas encore ouvertes. Aucun formulaire ni moyen d’inscription n’est disponible pour le moment.',
-    sendInterest: 'Compris', contactTitle: 'Contacter Afiya', contactText: 'Les coordonnées officielles ne sont pas encore publiées. N’envoyez pas d’informations de santé ou personnelles par un canal non confirmé.',
-    privacyTitle: 'Confidentialité', privacyText: 'Cette page ne contient pas de formulaire et ne recueille pas de données personnelles. Une politique de confidentialité détaillée sera disponible avant toute collecte d’informations.',
-    termsTitle: 'Conditions d’utilisation', termsText: 'Afiya est en cours de développement. Les conditions d’utilisation seront publiées avant l’ouverture des inscriptions ou des réservations.',
-    socialTitle: 'Nos pages officielles', socialText: 'Les pages officielles d’Afiya sur les réseaux sociaux seront ajoutées lorsqu’elles seront prêtes. Aucun compte n’est confirmé pour le moment.',
-    searchAria: 'Rechercher un service de santé ou d’aide', locationAria: 'Choisir un gouvernorat', mobileMenu: 'Ouvrir le menu', closeMenu: 'Fermer le menu', footerServices: 'Services', footerPro: 'Professionnels', footerAbout: 'À propos', footerContact: 'Contact', footerPrivacy: 'Confidentialité', footerTerms: 'Conditions', footerSocial: 'Réseaux sociaux',
-    artNote: ['Le soin commence', 'par un pas clair.'], artLabel: 'À vos côtés, pas à pas', homeAria: 'Afiya — accueil', governorateLabel: 'Gouvernorat : ',
-    titleMeta: 'Afiya — Des soins adaptés à votre famille', descriptionMeta: 'Découvrez des services de santé, paramédicaux, de rééducation, d’accompagnement et d’aide personnelle en Tunisie avec Afiya.',
+    gift: 'Cadeau gratuit', organizerTitle: 'Le carnet santé de la famille',
+    organizerSubtitle: 'Rendez-vous, médicaments, analyses et numéros utiles : tout dans un seul carnet.',
+    organizerDescription: 'Un carnet de 6 pages à imprimer et à remplir à la main. Aucun compte nécessaire.',
+    proKicker: 'Professionnels', proTitle: 'Vous proposez des soins ou un accompagnement ?',
+    proText: 'Créez votre profil gratuitement. Une fois vos documents vérifiés, les familles de votre gouvernorat pourront vous trouver.',
+    proButton: 'Créer mon compte professionnel',
+    finalTitle: 'Commencez aujourd’hui, gratuitement.', finalText: 'Créez votre compte et soyez parmi les premiers prévenus quand des professionnels arrivent dans votre gouvernorat.',
+    finalPatient: 'Créer mon compte', finalPro: 'Je suis professionnel',
+    footerTag: 'Les soins et l’accompagnement, plus proches des familles tunisiennes.', footerRights: 'Afiya. Tous droits réservés.', footerNote: 'Plateforme en développement.',
+    footerContact: 'Contact', footerPrivacy: 'Confidentialité', footerTerms: 'Conditions', footerFaq: 'FAQ',
+    contactTitle: 'Contacter Afiya', contactText: 'Les coordonnées officielles ne sont pas encore publiées. N’envoyez pas d’informations de santé ou personnelles par un canal non confirmé.',
+    termsTitle: 'Conditions d’utilisation', termsText: 'Les conditions d’utilisation d’Afiya sont en préparation et seront publiées avant l’ouverture de la recherche de professionnels.',
+    close: 'Fermer', understood: 'Compris', mobileMenu: 'Ouvrir le menu', closeMenu: 'Fermer le menu', homeAria: 'Afiya — accueil',
+    artLabel: 'À vos côtés, pas à pas',
+    titleMeta: 'Afiya — Des soins adaptés à votre famille', descriptionMeta: 'Trouvez des services de santé, paramédicaux, de rééducation et d’accompagnement en Tunisie avec Afiya.',
   },
 } as const;
 
-const governors = [
-  ['Tunis', 'تونس'], ['Ariana', 'أريانة'], ['Ben Arous', 'بن عروس'], ['Manouba', 'منوبة'],
-  ['Nabeul', 'نابل'], ['Zaghouan', 'زغوان'], ['Bizerte', 'بنزرت'], ['Béja', 'باجة'],
-  ['Jendouba', 'جندوبة'], ['Le Kef', 'الكاف'], ['Siliana', 'سليانة'], ['Sousse', 'سوسة'],
-  ['Monastir', 'المنستير'], ['Mahdia', 'المهدية'], ['Sfax', 'صفاقس'], ['Kairouan', 'القيروان'],
-  ['Kasserine', 'القصرين'], ['Sidi Bouzid', 'سيدي بوزيد'], ['Gabès', 'قابس'], ['Médenine', 'مدنين'],
-  ['Tataouine', 'تطاوين'], ['Gafsa', 'قفصة'], ['Tozeur', 'توزر'], ['Kébili', 'قبلي'],
-];
-
-const categoryIcons = [Stethoscope, HeartHandshake, Activity, ClipboardList, UsersRound, UserRound];
-const whyIcons = [MapPin, BookOpen, HeartHandshake];
+const categoryIcons = [Stethoscope, HeartPulse, PersonStanding, Footprints, HandHeart, HousePlus];
+const aboutIcons = [MapPin, ShieldCheck, HeartHandshake];
 
 function Brand() {
   return <span className="brand-mark" aria-hidden="true"><HeartHandshake /></span>;
 }
 
+// The language comes from ?lang=fr|ar first (shareable links), then the
+// visitor's last choice on this device, then Arabic.
+function readStored(key: string) {
+  try { return window.localStorage.getItem(key); } catch { return null; }
+}
+function writeStored(key: string, value: string) {
+  try { window.localStorage.setItem(key, value); } catch { /* private mode: nothing to remember */ }
+}
+function initialLanguage(): Language {
+  const fromUrl = new URLSearchParams(window.location.search).get('lang');
+  if (fromUrl === 'ar' || fromUrl === 'fr') return fromUrl;
+  return readStored('afiya-lang') === 'fr' ? 'fr' : 'ar';
+}
+
+// Minimal client-side routing. Firebase Hosting already rewrites every path to index.html.
+type Route = 'home' | 'privacy' | 'account';
+function parseRoute(pathname: string): Route {
+  const path = pathname.replace(/\/+$/, '') || '/';
+  if (path === '/confidentialite') return 'privacy';
+  if (path === '/espace') return 'account';
+  return 'home';
+}
+
 function App() {
-  const [language, setLanguage] = useState<Language>('ar');
+  const { user } = useAuth();
+  const [language, setLanguage] = useState<Language>(initialLanguage);
+  const [route, setRoute] = useState<Route>(() => parseRoute(window.location.pathname));
+  const isHome = route === 'home';
   const [menuOpen, setMenuOpen] = useState(false);
-  const [serviceQuery, setServiceQuery] = useState('');
+  const [service, setService] = useState('');
+  const [reeducation, setReeducation] = useState('');
   const [governorate, setGovernorate] = useState('');
-  const [submitted, setSubmitted] = useState(false);
-  const [activeCategory, setActiveCategory] = useState<number | null>(null);
-  const [modal, setModal] = useState<ModalKind>(null);
-  const modalCloseRef = useRef<HTMLButtonElement>(null);
+  const [searched, setSearched] = useState(false);
+  const [authState, setAuthState] = useState<{ mode: AuthMode; type: AccountType } | null>(null);
+  const [info, setInfo] = useState<InfoKind>(null);
+  const infoCloseRef = useRef<HTMLButtonElement>(null);
   const t = copy[language];
   const rtl = language === 'ar';
+  const serviceNames = services[language];
 
   useEffect(() => {
-    document.documentElement.lang = language === 'ar' ? 'aeb' : 'fr';
+    document.documentElement.lang = rtl ? 'aeb' : 'fr';
     document.documentElement.dir = rtl ? 'rtl' : 'ltr';
     document.title = t.titleMeta;
-    let description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
-    if (!description) {
-      description = document.createElement('meta');
-      description.name = 'description';
-      document.head.appendChild(description);
-    }
-    description.content = t.descriptionMeta;
-    const ogTitle = document.querySelector<HTMLMetaElement>('meta[property="og:title"]') || document.createElement('meta');
-    ogTitle.setAttribute('property', 'og:title');
-    ogTitle.content = t.titleMeta;
-    if (!ogTitle.parentElement) document.head.appendChild(ogTitle);
-    const ogDescription = document.querySelector<HTMLMetaElement>('meta[property="og:description"]') || document.createElement('meta');
-    ogDescription.setAttribute('property', 'og:description');
-    ogDescription.content = t.descriptionMeta;
-    if (!ogDescription.parentElement) document.head.appendChild(ogDescription);
-  }, [language, rtl, t.descriptionMeta, t.titleMeta]);
+    const setMeta = (selector: string, attr: 'name' | 'property', key: string, value: string) => {
+      let el = document.querySelector<HTMLMetaElement>(selector);
+      if (!el) { el = document.createElement('meta'); el.setAttribute(attr, key); document.head.appendChild(el); }
+      el.content = value;
+    };
+    setMeta('meta[name="description"]', 'name', 'description', t.descriptionMeta);
+    setMeta('meta[property="og:title"]', 'property', 'og:title', t.titleMeta);
+    setMeta('meta[property="og:description"]', 'property', 'og:description', t.descriptionMeta);
+  }, [rtl, t.descriptionMeta, t.titleMeta]);
 
   useEffect(() => {
-    if (!modal) return;
+    writeStored('afiya-lang', language);
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('lang')) {
+      url.searchParams.set('lang', language);
+      window.history.replaceState(window.history.state, '', url);
+    }
+  }, [language]);
+
+  useEffect(() => {
+    const onPopState = () => setRoute(parseRoute(window.location.pathname));
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  // After a route change, land on the requested #section or the top of the page.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    requestAnimationFrame(() => {
+      const target = id ? document.getElementById(id) : null;
+      if (target) target.scrollIntoView();
+      else window.scrollTo(0, 0);
+    });
+  }, [route]);
+
+  const navigate = useCallback((to: string) => {
+    const url = new URL(to, window.location.origin);
+    setMenuOpen(false);
+    if (url.pathname === window.location.pathname && url.hash) {
+      document.getElementById(url.hash.slice(1))?.scrollIntoView({ behavior: 'smooth' });
+      window.history.replaceState(window.history.state, '', url);
+      return;
+    }
+    window.history.pushState({}, '', url);
+    setRoute(parseRoute(url.pathname));
+  }, []);
+
+  // Section links scroll on the home page; from another page they go home first.
+  const sectionLink = (hash: string) => ({
+    href: isHome ? hash : `/${hash}`,
+    onClick: (event: MouseEvent<HTMLAnchorElement>) => {
+      setMenuOpen(false);
+      if (isHome) return;
+      event.preventDefault();
+      navigate(`/${hash}`);
+    },
+  });
+  const pageLink = (path: string) => ({
+    href: path,
+    onClick: (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); navigate(path); },
+  });
+
+  const openAuth = (mode: AuthMode, type: AccountType = 'patient') => { setMenuOpen(false); setAuthState({ mode, type }); };
+  const closeAuth = useCallback(() => setAuthState(null), []);
+
+  // Small info dialogs (contact, terms).
+  useEffect(() => {
+    if (!info) return;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    modalCloseRef.current?.focus();
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setModal(null);
-      if (event.key === 'Tab') {
-        const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
-        const focusable = dialog?.querySelectorAll<HTMLElement>('button,a[href]');
-        if (!focusable?.length) return;
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-      }
-    };
-    document.addEventListener('keydown', handleKey);
+    infoCloseRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setInfo(null); };
+    document.addEventListener('keydown', onKey);
     return () => {
-      document.removeEventListener('keydown', handleKey);
+      document.removeEventListener('keydown', onKey);
       document.body.style.overflow = previousOverflow;
       opener?.focus();
     };
-  }, [modal]);
+  }, [info]);
 
-  const toggleLanguage = () => {
-    const next: Language = language === 'ar' ? 'fr' : 'ar';
-    // Keep the search box in sync with the newly selected language.
-    const matchedIndex = activeCategory ?? copy[language].catNames.findIndex(name => name === serviceQuery.trim());
-    if (matchedIndex >= 0) setServiceQuery(copy[next].catNames[matchedIndex]);
-    setLanguage(next);
-    setMenuOpen(false);
-  };
-  const navLinks = [
-    ['#services', t.nav[0]], ['#how-it-works', t.nav[1]], ['#why-afiya', t.nav[2]], ['#professionals', t.nav[3]],
-  ];
-  const serviceMatches = t.catNames.map((name, index) => ({ name, index }))
-    .filter(({ name, index }) => {
-      const value = serviceQuery.trim().toLocaleLowerCase();
-      return !value || name.toLocaleLowerCase().includes(value) || t.catDescriptions[index].toLocaleLowerCase().includes(value);
-    })
-    .filter(({ index }) => activeCategory === null || index === activeCategory);
+  const toggleLanguage = () => { setLanguage(rtl ? 'fr' : 'ar'); setMenuOpen(false); };
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSubmitted(true);
-    const query = serviceQuery.trim().toLocaleLowerCase();
-    const found = query ? t.catNames.findIndex(name => name.toLocaleLowerCase().includes(query)) : -1;
-    setActiveCategory(found >= 0 ? found : null);
-    document.getElementById('services')?.scrollIntoView({ behavior: 'smooth' });
+    setSearched(true);
   }
 
-  function selectCategory(index: number) {
-    setActiveCategory(current => current === index ? null : index);
-    setServiceQuery(t.catNames[index]);
-    setSubmitted(true);
+  // Clicking a service card fills the hero search with it.
+  function pickService(index: number) {
+    setService(String(index));
+    setReeducation('');
+    setSearched(false);
     document.getElementById('hero-search')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
-  const closeModal = () => setModal(null);
-  const modalTitle = modal === 'download' ? t.downloadTitle
-    : modal === 'professional' ? t.professionalTitle
-    : modal === 'contact' ? t.contactTitle
-    : modal === 'privacy' ? t.privacyTitle
-    : modal === 'terms' ? t.termsTitle
-    : modal === 'social' ? t.socialTitle
-    : t.loginTitle;
-  const modalText = modal === 'download' ? t.downloadText
-    : modal === 'professional' ? t.professionalText
-    : modal === 'contact' ? t.contactText
-    : modal === 'privacy' ? t.privacyText
-    : modal === 'terms' ? t.termsText
-    : modal === 'social' ? t.socialText
-    : t.loginText;
+  const serviceIndex = service === '' ? null : Number(service);
+  const isReeducation = serviceIndex === REEDUCATION;
+  const searchedWhat = serviceIndex === null ? ''
+    : isReeducation && reeducation ? reeducationTypes.find(r => r.id === reeducation)?.[language] ?? serviceNames[serviceIndex]
+    : serviceNames[serviceIndex];
+  const searchedWhere = governorates.find(g => g.id === governorate)?.[language] ?? '';
+  const reeducationSummary = `${reeducationTypes.slice(1, 5).map(r => r[language]).join(rtl ? '، ' : ', ')}…`;
+
+  const navLinks = [['#about', t.nav[0]], ['#services', t.nav[1]], ['#carnet', t.nav[2]], ['#professionals', t.nav[3]]];
+  const arrow = rtl ? <ArrowLeft aria-hidden="true" /> : <ArrowRight aria-hidden="true" />;
 
   return (
     <div className={`site-shell${rtl ? ' arabic' : ''}`} dir={rtl ? 'rtl' : 'ltr'}>
+      <EmergencyBar language={language} />
       <header className="topbar">
         <div className="container nav-row">
-          <a className="brand" href="#home" aria-label={t.homeAria} data-testid="link-home"><Brand /><span>Afiya</span></a>
+          <a className="brand" {...sectionLink('#home')} aria-label={t.homeAria} data-testid="link-home"><Brand /><span>Afiya</span></a>
           <nav className={`nav-links${menuOpen ? ' is-open' : ''}`} aria-label={rtl ? 'التنقّل الرئيسي' : 'Navigation principale'}>
-            {navLinks.map(([href, label]) => <a key={href} href={href} onClick={() => setMenuOpen(false)} data-testid={`link-nav-${href.slice(1)}`}>{label}</a>)}
+            {navLinks.map(([href, label]) => <a key={href} {...sectionLink(href)} data-testid={`link-nav-${href.slice(1)}`}>{label}</a>)}
           </nav>
           <div className="nav-actions">
             <button type="button" className="lang-button" onClick={toggleLanguage} aria-label={rtl ? 'Changer la langue en français' : 'تغيير اللغة إلى العربية'} data-testid="button-language">{t.langLabel}</button>
-            <button type="button" className="login-link" onClick={() => setModal('login')} data-testid="button-login">{t.login}</button>
+            {user ? (
+              <a className="btn btn-primary nav-register" {...pageLink('/espace')} data-testid="link-my-space"><UserRound aria-hidden="true" />{t.mySpace}</a>
+            ) : (<>
+              <button type="button" className="login-link" onClick={() => openAuth('login')} data-testid="button-login">{t.login}</button>
+              <button type="button" className="btn btn-primary nav-register" onClick={() => openAuth('register')} data-testid="button-register">{t.register}</button>
+            </>)}
             <button type="button" className="mobile-menu" aria-label={menuOpen ? t.closeMenu : t.mobileMenu} aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)} data-testid="button-mobile-menu">{menuOpen ? <X /> : <Menu />}</button>
           </div>
         </div>
       </header>
 
-      <main>
+      {isHome && <main>
         <section id="home" className="hero">
           <div className="container hero-grid">
             <div className="hero-copy">
               <div className="section-kicker reveal">{t.heroKicker}</div>
               <h1 className="display-title reveal reveal-delay">{t.heroTitle}</h1>
               <p className="hero-intro reveal reveal-delay-2">{t.heroIntro}</p>
-              <form id="hero-search" className="search-panel reveal reveal-delay-2" onSubmit={submitSearch} role="search">
+              <form id="hero-search" className={`search-panel reveal reveal-delay-2${isReeducation ? ' has-sub' : ''}`} onSubmit={submitSearch} role="search">
                 <label className="search-field">
                   <Search aria-hidden="true" />
-                  <span className="sr-only">{t.serviceLabel}</span>
-                  <input type="search" value={serviceQuery} onChange={event => { setServiceQuery(event.target.value); if (submitted) setSubmitted(false); }} placeholder={t.servicePlaceholder} aria-label={t.searchAria} data-testid="input-service-search" />
+                  <select value={service} onChange={event => { setService(event.target.value); setReeducation(''); setSearched(false); }} aria-label={t.serviceAria} data-testid="select-service">
+                    <option value="">{t.servicePlaceholder}</option>
+                    {serviceNames.map((name, index) => <option key={name} value={index}>{name}</option>)}
+                  </select>
                 </label>
+                {isReeducation && (
+                  <label className="search-field search-sub">
+                    <Footprints aria-hidden="true" />
+                    <select value={reeducation} onChange={event => { setReeducation(event.target.value); setSearched(false); }} aria-label={t.reeducationAria} data-testid="select-reeducation">
+                      <option value="">{t.reeducationPlaceholder}</option>
+                      {reeducationTypes.map(type => <option key={type.id} value={type.id}>{type[language]}</option>)}
+                    </select>
+                  </label>
+                )}
                 <label className="search-field">
                   <MapPin aria-hidden="true" />
-                  <span className="sr-only">{t.locationLabel}</span>
-                  <select value={governorate} onChange={event => { setGovernorate(event.target.value); if (submitted) setSubmitted(false); }} aria-label={t.locationAria} data-testid="select-governorate">
+                  <select value={governorate} onChange={event => { setGovernorate(event.target.value); setSearched(false); }} aria-label={t.locationAria} data-testid="select-governorate">
                     <option value="">{t.locationPlaceholder}</option>
-                    {governors.map(([fr, ar]) => <option key={fr} value={fr}>{rtl ? ar : fr}</option>)}
+                    {governorates.map(g => <option key={g.id} value={g.id}>{g[language]}</option>)}
                   </select>
                 </label>
                 <button className="btn btn-primary" type="submit" data-testid="button-search"><Search aria-hidden="true" />{t.searchButton}</button>
-                {submitted && <div className="search-results" role="status" aria-live="polite" data-testid="status-search-results">
-                  <strong>{governorate ? `${t.governorateLabel}${governors.find(([fr]) => fr === governorate)?.[rtl ? 1 : 0] ?? governorate}` : t.resultsTitle}</strong>
-                  {governorate ? <span>{t.noListings}</span> : serviceMatches.length ? <div className="result-pills">{serviceMatches.map(({ name, index }) => <button type="button" key={name} onClick={() => { setActiveCategory(index); document.getElementById(`category-${index}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}>{name}</button>)}</div> : <span>{t.noMatches}</span>}
+                {searched && <div className="search-results" role="status" aria-live="polite" data-testid="status-search-results">
+                  {serviceIndex === null ? <span>{t.chooseService}</span> : <>
+                    <span>{t.notListed(searchedWhat, searchedWhere)}</span>
+                    {user
+                      ? <a className="btn btn-primary search-cta" {...pageLink('/espace')}>{t.mySpace}{arrow}</a>
+                      : <button type="button" className="btn btn-primary search-cta" onClick={() => openAuth('register')} data-testid="button-search-register">{t.notifyMe}{arrow}</button>}
+                  </>}
                 </div>}
               </form>
-              <p className="hero-footnote">{t.searchHint}</p>
+              <button type="button" className="hero-pro-link" onClick={() => openAuth('register', 'professional')} data-testid="button-hero-pro"><BriefcaseMedical aria-hidden="true" />{t.heroPro}{arrow}</button>
             </div>
-            <div className="hero-art" aria-label={rtl ? 'رسم توضيحي لعائلة في محيط هادئ' : 'Illustration d’une famille dans un cadre apaisant'} role="img">
-              <div className="care-illustration" aria-hidden="true">
-                <div className="sun-disc" /><div className="arch-line" />
-                <div className="art-ground" /><div className="art-leaf leaf-one" /><div className="art-leaf leaf-two" /><div className="art-leaf leaf-three" />
-                <div className="art-person"><div className="person-hair" /><div className="person-head" /><div className="person-body" /><div className="person-arm" /></div>
-                <div className="art-note">{t.artNote[0]}<br />{t.artNote[1]}</div>
-                <div className="art-label">{t.artLabel}</div>
-              </div>
+            <div className="hero-art">
+              <div className="hero-sun" aria-hidden="true" />
+              <figure className="hero-photo">
+                <img
+                  src="/images/hero-care-team.jpg"
+                  srcSet="/images/hero-care-team-700.jpg 700w, /images/hero-care-team.jpg 1024w"
+                  sizes="(max-width: 720px) 100vw, 520px"
+                  width={1024}
+                  height={1024}
+                  alt={rtl ? 'عايلة تونسية في دارها مع طبيبة، ممرّض، مختصّة في العلاج الطبيعي ومرافِقة' : 'Une famille tunisienne chez elle, entourée d’une médecin, d’un infirmier, d’une kinésithérapeute et d’une aide à domicile'}
+                  fetchPriority="high"
+                  decoding="async"
+                />
+                <figcaption className="art-label">{t.artLabel}</figcaption>
+              </figure>
             </div>
           </div>
         </section>
 
-        <div className="trust-strip" aria-label={rtl ? 'مبادئ Afiya' : 'Les engagements Afiya'}>
-          <div className="container trust-inner">
-            {t.trust.map((item, index) => <span key={item} data-testid={`text-trust-${index}`}><Check aria-hidden="true" />{item}</span>)}
+        <section id="about" className="section why-section">
+          <div className="container why-inner">
+            <span className="section-kicker">{t.aboutKicker}</span>
+            <h2 className="display-title">{t.aboutTitle}</h2>
+            <p className="about-text">{t.aboutText}</p>
+            <div className="why-grid">
+              {t.about.map(([title, description], index) => {
+                const Icon = aboutIcons[index];
+                return <article className="why-item" key={title}><Icon aria-hidden="true" /><h3>{title}</h3><p>{description}</p></article>;
+              })}
+            </div>
           </div>
-        </div>
+        </section>
 
         <section id="services" className="section services-section">
           <div className="container">
             <div className="section-heading">
               <span className="section-kicker">{t.categoryKicker}</span>
               <h2 className="display-title">{t.categoryTitle}</h2>
-              <p>{t.categoryIntro}</p>
             </div>
             <div className="category-grid">
-              {t.catNames.map((name, index) => {
+              {serviceNames.map((name, index) => {
                 const Icon = categoryIcons[index];
-                const isActive = activeCategory === index;
-                return <button type="button" key={name} id={`category-${index}`} className={`category-card${isActive ? ' active' : ''}`} aria-pressed={isActive} onClick={() => selectCategory(index)} data-testid={`button-category-${index}`}>
+                const isActive = serviceIndex === index;
+                return <button type="button" key={name} id={`category-${index}`} className={`category-card${isActive ? ' active' : ''}`} aria-pressed={isActive} onClick={() => pickService(index)} data-testid={`button-category-${index}`}>
                   <span className="category-icon"><Icon aria-hidden="true" /></span>
-                  <h3>{name}</h3><p>{t.catDescriptions[index]}</p>
+                  <h3>{name}</h3><p>{index === REEDUCATION ? reeducationSummary : t.catDescriptions[index]}</p>
                 </button>;
               })}
-            </div>
-            <div className="category-feedback" aria-live="polite" data-testid="status-category">
-              {activeCategory !== null ? <>{t.categorySelected}{t.catNames[activeCategory]} <button type="button" className="lang-button" onClick={() => { setActiveCategory(null); setServiceQuery(''); setSubmitted(false); }} data-testid="button-clear-category">{t.reset}</button></> : null}
-              {submitted && !governorate && serviceMatches.length === 0 ? t.noMatches : ''}
             </div>
           </div>
         </section>
@@ -331,7 +384,7 @@ function App() {
             <div className="steps-heading">
               <span className="section-kicker">{t.howKicker}</span>
               <h2 className="display-title">{t.howTitle}</h2>
-              <p>{t.howIntro}</p>
+              {!user && <button type="button" className="btn btn-primary" onClick={() => openAuth('register')} data-testid="button-steps-register">{t.finalPatient}{arrow}</button>}
             </div>
             <div className="step-list">
               {t.steps.map(([title, description], index) => <article className="step-item" key={title}>
@@ -342,79 +395,91 @@ function App() {
           </div>
         </section>
 
-        <section id="why-afiya" className="section why-section">
-          <div className="container why-inner">
-            <span className="section-kicker">{t.whyKicker}</span>
-            <h2 className="display-title">{t.whyTitle}</h2>
-            <div className="why-grid">
-              {t.why.map(([title, description], index) => {
-                const Icon = whyIcons[index];
-                return <article className="why-item" key={title}><Icon aria-hidden="true" /><h3>{title}</h3><p>{description}</p></article>;
-              })}
-            </div>
-            <aside className="verification-note"><ShieldCheck aria-hidden="true" /> {t.verification}</aside>
-          </div>
-        </section>
-
-        <section className="organizer-section" id="family-organizer">
+        <section className="organizer-section" id="carnet">
           <div className="container organizer-layout">
             <div className="organizer-copy">
-              <span className="gift-label">{t.gift}</span>
+              <span className="gift-label"><BookOpen aria-hidden="true" />{t.gift}</span>
               <h2 className="display-title">{t.organizerTitle}</h2>
               <p className="organizer-subtitle">{t.organizerSubtitle}</p>
               <p>{t.organizerDescription}</p>
-              <button className="btn btn-primary" type="button" onClick={() => setModal('download')} data-testid="button-download-organizer"><ClipboardList aria-hidden="true" />{t.organizerButton}</button>
-              <p className="helper-line">{t.organizerHelper}</p>
             </div>
-            <div className="organizer-mockup" aria-label={t.mockLabel}>
-              <div className="notebook" dir={rtl ? 'rtl' : 'ltr'}>
-                <span className="notebook-sticker">{t.mockLabel}</span>
-                <div className="notebook-header"><span className="notebook-title">{t.notebook}</span><span className="notebook-mark">Afiya</span></div>
-                <div className="notebook-tabs">{t.notebookTabs.map(tab => <span key={tab}>{tab}</span>)}</div>
-                <div className="notebook-row"><b>{t.row1}</b><span /></div>
-                <div className="notebook-row"><b>{t.row2}</b><span className="short" /></div>
-                <div className="notebook-row"><b>{t.row3}</b><span /></div>
-              </div>
-            </div>
+            <div id="notebook-tool"><FamilyNotebook language={language} panelOnly /></div>
           </div>
         </section>
 
         <section id="professionals" className="pro-section">
           <div className="container pro-layout">
+            <img
+              className="pro-photo"
+              src="/images/pro-team.jpg"
+              srcSet="/images/pro-team-600.jpg 479w, /images/pro-team.jpg 895w"
+              sizes="(max-width: 720px) 100vw, 340px"
+              width={895}
+              height={1120}
+              alt={rtl ? 'فريق تونسي: طبيبة، ممرّض، مختصّة في العلاج الطبيعي ومرافِقة' : 'Une équipe tunisienne : une médecin, un infirmier, une kinésithérapeute et une aide à domicile'}
+              loading="lazy"
+              decoding="async"
+            />
             <div className="pro-copy">
               <span className="section-kicker">{t.proKicker}</span>
               <h2 className="display-title">{t.proTitle}</h2>
               <p>{t.proText}</p>
+              {user
+                ? <a className="btn btn-primary pro-cta" {...pageLink('/espace')}>{t.mySpace}{arrow}</a>
+                : <button type="button" className="btn btn-primary pro-cta" onClick={() => openAuth('register', 'professional')} data-testid="button-pro-register">{t.proButton}{arrow}</button>}
             </div>
-            <button type="button" className="btn btn-quiet pro-cta" onClick={() => setModal('professional')} data-testid="button-professional-interest">{t.proButton}{rtl ? <ArrowLeft /> : <ArrowRight />}</button>
           </div>
         </section>
 
+        <Faq language={language} />
+
         <section className="final-cta">
           <div className="container final-inner">
-            <div><span className="section-kicker">{t.finalKicker}</span><h2 className="display-title">{t.finalTitle}</h2><p>{t.finalText}</p></div>
-            <div className="final-actions">
-              <a href="#services" className="btn btn-primary" data-testid="link-browse-services">{t.browseButton}{rtl ? <ArrowLeft /> : <ArrowRight />}</a>
-              <a href="#professionals" className="btn btn-quiet" data-testid="link-final-professionals">{t.finalProButton}</a>
+            <img
+              className="final-photo"
+              src="/images/family-promenade.jpg"
+              srcSet="/images/family-promenade-800.jpg 800w, /images/family-promenade.jpg 1152w"
+              sizes="(max-width: 720px) 100vw, 480px"
+              width={1152}
+              height={864}
+              alt={rtl ? 'ثلاثة أجيال من عايلة تونسية يتمشّاو على كورنيش البحر' : 'Trois générations d’une famille tunisienne se promènent au bord de la mer'}
+              loading="lazy"
+              decoding="async"
+            />
+            <div className="final-copy">
+              <h2 className="display-title">{t.finalTitle}</h2>
+              <p>{t.finalText}</p>
+              <div className="final-actions">
+                {user
+                  ? <a className="btn btn-primary" {...pageLink('/espace')}>{t.mySpace}{arrow}</a>
+                  : <>
+                    <button type="button" className="btn btn-primary" onClick={() => openAuth('register')} data-testid="button-final-register">{t.finalPatient}{arrow}</button>
+                    <button type="button" className="btn btn-quiet" onClick={() => openAuth('register', 'professional')} data-testid="button-final-pro">{t.finalPro}</button>
+                  </>}
+              </div>
             </div>
           </div>
         </section>
-      </main>
+      </main>}
+
+      {!isHome && <main className="subpage">
+        {route === 'privacy' && <PrivacyPolicy language={language} onNavigateHome={() => navigate('/')} />}
+        {route === 'account' && <AccountPage language={language} onLogin={() => openAuth('login')} onSignedOut={() => navigate('/')} />}
+      </main>}
 
       <footer className="footer">
         <div className="container">
           <div className="footer-top">
-            <div><a className="brand" href="#home" data-testid="link-footer-home"><Brand /><span>Afiya</span></a><p className="footer-tagline">{t.footerTag}</p></div>
+            <div><a className="brand" {...sectionLink('#home')} data-testid="link-footer-home"><Brand /><span>Afiya</span></a><p className="footer-tagline">{t.footerTag}</p></div>
             <nav className="footer-links" aria-label={rtl ? 'روابط إضافية' : 'Liens complémentaires'}>
-              <a href="#services" data-testid="link-footer-services">{t.footerServices}</a>
-              <a href="#how-it-works" data-testid="link-footer-how">{t.nav[1]}</a>
-              <a href="#family-organizer" data-testid="link-footer-organizer">{t.organizerTitle}</a>
-              <a href="#professionals" data-testid="link-footer-pro">{t.footerPro}</a>
-              <a href="#why-afiya" data-testid="link-footer-about">{t.footerAbout}</a>
-              <button type="button" className="footer-action" onClick={() => setModal('contact')} data-testid="button-footer-contact">{t.footerContact}</button>
-              <button type="button" className="footer-action" onClick={() => setModal('privacy')} data-testid="button-footer-privacy">{t.footerPrivacy}</button>
-              <button type="button" className="footer-action" onClick={() => setModal('terms')} data-testid="button-footer-terms">{t.footerTerms}</button>
-              <button type="button" className="footer-action" onClick={() => setModal('social')} data-testid="button-footer-social">{t.footerSocial}</button>
+              <a {...sectionLink('#about')}>{t.nav[0] === 'Afiya' ? 'À propos' : t.nav[0]}</a>
+              <a {...sectionLink('#services')}>{t.nav[1]}</a>
+              <a {...sectionLink('#carnet')}>{t.nav[2]}</a>
+              <a {...sectionLink('#professionals')}>{t.nav[3]}</a>
+              <a {...sectionLink('#faq')}>{t.footerFaq}</a>
+              <button type="button" className="footer-action" onClick={() => setInfo('contact')} data-testid="button-footer-contact">{t.footerContact}</button>
+              <a {...pageLink('/confidentialite')} data-testid="link-footer-privacy">{t.footerPrivacy}</a>
+              <button type="button" className="footer-action" onClick={() => setInfo('terms')} data-testid="button-footer-terms">{t.footerTerms}</button>
               <button type="button" className="lang-button" onClick={toggleLanguage} data-testid="button-footer-language">{t.langLabel}</button>
             </nav>
           </div>
@@ -422,14 +487,24 @@ function App() {
         </div>
       </footer>
 
-      {modal && <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closeModal(); }}>
+      {authState && <AuthDialog
+        language={language}
+        mode={authState.mode}
+        initialType={authState.type}
+        onModeChange={mode => setAuthState(state => state && { ...state, mode })}
+        onClose={closeAuth}
+        onSuccess={() => { setAuthState(null); navigate('/espace'); }}
+        onOpenPrivacy={() => { setAuthState(null); navigate('/confidentialite'); }}
+      />}
+
+      {info && <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setInfo(null); }}>
         <section className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-description" data-testid="dialog-info">
-          <button ref={modalCloseRef} className="modal-close" type="button" aria-label={t.close} onClick={closeModal} data-testid="button-close-dialog"><X aria-hidden="true" /></button>
-          <span className="modal-icon">{modal === 'download' ? <ClipboardList /> : modal === 'professional' ? <BriefcaseMedical /> : modal === 'contact' || modal === 'social' ? <HeartHandshake /> : modal === 'privacy' || modal === 'terms' ? <ShieldCheck /> : <UserRound />}</span>
-          <h2 id="modal-title">{modalTitle}</h2>
-          <p id="modal-description">{modalText}</p>
+          <button ref={infoCloseRef} className="modal-close" type="button" aria-label={t.close} onClick={() => setInfo(null)} data-testid="button-close-dialog"><X aria-hidden="true" /></button>
+          <span className="modal-icon">{info === 'contact' ? <HeartHandshake /> : <ShieldCheck />}</span>
+          <h2 id="modal-title">{info === 'contact' ? t.contactTitle : t.termsTitle}</h2>
+          <p id="modal-description">{info === 'contact' ? t.contactText : t.termsText}</p>
           <div className="modal-actions">
-            <button type="button" className="btn btn-primary" onClick={closeModal} data-testid="button-modal-understood">{modal === 'professional' ? t.sendInterest : t.understood}</button>
+            <button type="button" className="btn btn-primary" onClick={() => setInfo(null)} data-testid="button-modal-understood">{t.understood}</button>
           </div>
         </section>
       </div>}

@@ -56,6 +56,57 @@ export function createApi() {
     res.json({ uid: user.uid, email: user.email ?? null, admin: user.admin === true, profile: (await ref.get()).data() });
   });
 
+  // Completes the profile right after sign-up: patient or professional.
+  // The account type is chosen once; professionals start unverified.
+  router.post('/profile', requireAuth, async (req, res) => {
+    const { user } = req as AuthedRequest;
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const accountType = body.accountType;
+    if (accountType !== 'patient' && accountType !== 'professional') {
+      res.status(400).json({ error: 'accountType' });
+      return;
+    }
+    const text = (value: unknown, max: number) =>
+      typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : null;
+    const displayName = text(body.displayName, 80);
+    const governorate = text(body.governorate, 40);
+    if (!displayName) {
+      res.status(400).json({ error: 'displayName' });
+      return;
+    }
+    const specialty = Number.isInteger(body.specialty) && (body.specialty as number) >= 0 && (body.specialty as number) < 6
+      ? body.specialty as number : null;
+    if (accountType === 'professional' && (specialty === null || !governorate)) {
+      res.status(400).json({ error: 'professional' });
+      return;
+    }
+
+    const ref = getFirestore().collection('users').doc(user.uid);
+    const snapshot = await ref.get();
+    const existing = snapshot.data();
+    if (existing?.accountType && existing.accountType !== accountType) {
+      res.status(409).json({ error: 'accountType_locked' });
+      return;
+    }
+    await ref.set({
+      email: user.email ?? null,
+      displayName,
+      accountType,
+      governorate,
+      updatedAt: FieldValue.serverTimestamp(),
+      ...(snapshot.exists && existing?.createdAt ? {} : { createdAt: FieldValue.serverTimestamp() }),
+      ...(accountType === 'professional' ? {
+        professional: {
+          specialty,
+          subSpecialty: text(body.subSpecialty, 60),
+          // Only an admin can change this, after checking the documents.
+          verificationStatus: existing?.professional?.verificationStatus ?? 'pending',
+        },
+      } : {}),
+    }, { merge: true });
+    res.json({ ok: true });
+  });
+
   // Admin-only routes go under /api/admin. Example: list the most recent users.
   router.get('/admin/users', requireAuth, requireAdmin, async (_req, res) => {
     const snapshot = await getFirestore().collection('users').orderBy('createdAt', 'desc').limit(50).get();
