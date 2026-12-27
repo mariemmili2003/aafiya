@@ -12,7 +12,7 @@ const firebaseConfig: FirebaseOptions = {
   apiKey: env.VITE_FIREBASE_API_KEY || (useEmulators ? 'demo-api-key' : undefined),
   authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
   projectId: env.VITE_FIREBASE_PROJECT_ID || (useEmulators ? 'demo-afiya' : undefined),
-  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET,
+  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || (useEmulators ? 'demo-afiya.appspot.com' : undefined),
   messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
   appId: env.VITE_FIREBASE_APP_ID,
   measurementId: env.VITE_FIREBASE_MEASUREMENT_ID,

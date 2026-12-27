@@ -1,62 +1,71 @@
 import { useEffect, useState } from 'react';
-import { BadgeCheck, CalendarCheck, Clock, HandHeart, LogOut, Pill, Search } from 'lucide-react';
+import { CalendarCheck, HandHeart, LogOut, Pill, Search, ShieldCheck } from 'lucide-react';
 
 import { apiFetch } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { type AccountType, type Language, reeducationTypes, services } from '../lib/catalog';
+import { type AccountType, type Language, services } from '../lib/catalog';
 import { AppointmentChecklist } from './appointment-checklist';
 import { PENDING_PROFILE_KEY, type ProfileInput, saveProfile } from './auth-dialog';
 import { CareTips } from './care-tips';
 import { DeleteAccountDialog } from './delete-account-dialog';
 import { MedicineSchedule } from './medicine-schedule';
+import { ProProfileCard } from './pro-profile-card';
 import { ProfileCard } from './profile-card';
+import { VerificationCard } from './verification-card';
 import { VerifyEmailBanner } from './verify-email-banner';
 import './account-page.css';
+
+export type ProfessionalProfile = {
+  specialty?: number | null;
+  subSpecialty?: string | null;
+  verificationStatus?: string;
+  rejectionReason?: string;
+  bio?: string;
+  languages?: string[];
+  area?: string;
+  phone?: string | null;
+  whatsapp?: string | null;
+};
 
 export type Profile = {
   displayName?: string | null;
   accountType?: AccountType;
   governorate?: string | null;
-  professional?: { specialty?: number | null; subSpecialty?: string | null; verificationStatus?: string };
+  professional?: ProfessionalProfile;
 };
 
 const copy = {
   ar: {
-    hello: 'أهلا', patientSpace: 'فضاء المريض', proSpace: 'الفضاء المهني', signOut: 'خروج',
+    hello: 'أهلا', patientSpace: 'فضاء المريض', proSpace: 'الفضاء المهني', signOut: 'خروج', admin: 'التثبّت من المهنيين',
     loading: 'قاعد نحضّرو فضاءك…', signedOut: 'لازمك تدخل باش تشوف فضاءك.', login: 'دخول',
     profileError: 'ما نجّمناش نجيبو معلومات حسابك توّا. أدوات المريض تخدم عادي.',
     searchSoonTitle: 'البحث على المهنيين قريب',
     searchSoonText: 'المهنيين مازالوا موش مسجّلين. باش نعلموك أوّل ما يولّيو متوفّرين في ولايتك.',
     tabs: ['جدول الدواء', 'قبل الموعد', 'نصائح'],
-    proStatus: 'حالة البروفايل', pending: 'في انتظار التثبّت', verified: 'متثبّت منو',
-    proPendingText: 'بروفايلك موش منشور. باش نتصلو بيك باش نطلبو الوثائق (الشهادة، الترخيص…) قبل النشر.',
-    specialty: 'الاختصاص',
     completeTitle: 'حسابك موش كامل', completeText: 'قلّنا إذا إنتي مريض ولا مهني صحّة باش نحضّرولك الفضاء المناسب.', completeButton: 'كمّل حسابي',
   },
   fr: {
-    hello: 'Bonjour', patientSpace: 'Espace patient', proSpace: 'Espace professionnel', signOut: 'Se déconnecter',
+    hello: 'Bonjour', patientSpace: 'Espace patient', proSpace: 'Espace professionnel', signOut: 'Se déconnecter', admin: 'Vérifier les professionnels',
     loading: 'Préparation de votre espace…', signedOut: 'Connectez-vous pour accéder à votre espace.', login: 'Se connecter',
     profileError: 'Impossible de charger votre profil pour le moment. Les outils patient restent disponibles.',
     searchSoonTitle: 'La recherche de professionnels arrive bientôt',
     searchSoonText: 'Les professionnels ne sont pas encore répertoriés. Nous vous préviendrons dès qu’ils seront disponibles dans votre gouvernorat.',
     tabs: ['Planning des médicaments', 'Avant un rendez-vous', 'Conseils aidants'],
-    proStatus: 'Statut du profil', pending: 'En attente de vérification', verified: 'Vérifié',
-    proPendingText: 'Votre profil n’est pas publié. Nous vous contacterons pour demander vos documents (diplôme, autorisation d’exercer…) avant toute publication.',
-    specialty: 'Spécialité',
     completeTitle: 'Votre compte n’est pas finalisé', completeText: 'Dites-nous si vous êtes patient ou professionnel de santé pour préparer le bon espace.', completeButton: 'Finaliser mon compte',
   },
 };
 
 const tabIcons = [Pill, CalendarCheck, HandHeart];
 
-type Props = { language: Language; onLogin: () => void; onSignedOut: () => void; onDeleted: () => void; onCompleteProfile: () => void };
+type Props = { language: Language; onLogin: () => void; onSignedOut: () => void; onDeleted: () => void; onCompleteProfile: () => void; onOpenAdmin: () => void };
 
-export function AccountPage({ language, onLogin, onSignedOut, onDeleted, onCompleteProfile }: Props) {
+export function AccountPage({ language, onLogin, onSignedOut, onDeleted, onCompleteProfile, onOpenAdmin }: Props) {
   const t = copy[language];
   const { user, loading, signOut } = useAuth();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileError, setProfileError] = useState(false);
   const [emailVerified, setEmailVerified] = useState(true);
+  const [admin, setAdmin] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [tab, setTab] = useState(0);
 
@@ -68,10 +77,11 @@ export function AccountPage({ language, onLogin, onSignedOut, onDeleted, onCompl
         // Finish a sign-up whose profile call failed earlier.
         const pending = localStorage.getItem(PENDING_PROFILE_KEY);
         if (pending) await saveProfile(JSON.parse(pending) as ProfileInput).catch(() => undefined);
-        const me = await apiFetch<{ emailVerified: boolean; profile?: Profile }>('/me');
+        const me = await apiFetch<{ emailVerified: boolean; admin: boolean; profile?: Profile }>('/me');
         if (!cancelled) {
           setProfile(me.profile ?? {});
           setEmailVerified(me.emailVerified);
+          setAdmin(me.admin);
         }
       } catch {
         if (!cancelled) {
@@ -123,9 +133,6 @@ export function AccountPage({ language, onLogin, onSignedOut, onDeleted, onCompl
 
   const isPro = profile?.accountType === 'professional';
   const name = profile?.displayName || user.displayName || user.email || '';
-  const pro = profile?.professional;
-  const specialtyName = pro?.specialty != null ? services[language][pro.specialty] : null;
-  const subName = reeducationTypes.find(r => r.id === pro?.subSpecialty)?.[language];
 
   return (
     <div className="container account-page" data-testid="account-page">
@@ -143,6 +150,8 @@ export function AccountPage({ language, onLogin, onSignedOut, onDeleted, onCompl
 
       {!emailVerified && <VerifyEmailBanner language={language} user={user} />}
 
+      {admin && <button type="button" className="btn btn-quiet account-admin-link" onClick={onOpenAdmin} data-testid="button-open-admin"><ShieldCheck aria-hidden="true" />{t.admin}</button>}
+
       {/* e.g. a first Google sign-in where the dialog was closed before choosing patient/professional */}
       {!profileError && profile && !profile.accountType && (
         <section className="account-card account-complete" data-testid="account-complete">
@@ -153,17 +162,10 @@ export function AccountPage({ language, onLogin, onSignedOut, onDeleted, onCompl
       )}
 
       {isPro ? (
-        <section className="account-card">
-          <h2>{t.proStatus}</h2>
-          <p className={`account-status ${pro?.verificationStatus === 'verified' ? 'ok' : 'pending'}`}>
-            {pro?.verificationStatus === 'verified' ? <BadgeCheck aria-hidden="true" /> : <Clock aria-hidden="true" />}
-            {pro?.verificationStatus === 'verified' ? t.verified : t.pending}
-          </p>
-          {pro?.verificationStatus !== 'verified' && <p>{t.proPendingText}</p>}
-          <dl className="account-details">
-            {specialtyName && <><dt>{t.specialty}</dt><dd>{specialtyName}{subName ? ` — ${subName}` : ''}</dd></>}
-          </dl>
-        </section>
+        <>
+          <VerificationCard language={language} uid={user.uid} professional={profile?.professional ?? {}} onChanged={setProfile} />
+          <ProProfileCard language={language} professional={profile?.professional ?? {}} onSaved={setProfile} />
+        </>
       ) : (
         <>
           <section className="account-soon">

@@ -1,49 +1,14 @@
-import express, { type NextFunction, type Request, type Response } from 'express';
-import { getAuth, type DecodedIdToken } from 'firebase-admin/auth';
+import express from 'express';
+import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
-import { logger } from 'firebase-functions';
 
 import { isGovernorate } from './catalog.js';
-
-type AuthedRequest = Request & { user: DecodedIdToken };
+import { type AuthedRequest, requireAdmin, requireAuth, text } from './request.js';
+import { deleteVerificationData, isLocked, verificationRoutes } from './verification.js';
 
 /** Deleting an account needs a sign-in at most this old. */
 const RECENT_LOGIN_SECONDS = 5 * 60;
-
-/** Trims and caps user text; blank or non-text values become null. */
-const text = (value: unknown, max: number) =>
-  typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : null;
-
-/**
- * Verifies the Firebase Auth ID token sent as `Authorization: Bearer <token>`.
- * `checkRevoked` also rejects tokens of deleted or disabled accounts and of
- * sessions revoked with revokeRefreshTokens (ID tokens otherwise live 1 hour).
- */
-async function requireAuth(req: Request, res: Response, next: NextFunction) {
-  const header = req.get('Authorization') ?? '';
-  const token = header.startsWith('Bearer ') ? header.slice(7) : null;
-  if (!token) {
-    res.status(401).json({ error: 'Missing bearer token' });
-    return;
-  }
-  try {
-    (req as AuthedRequest).user = await getAuth().verifyIdToken(token, true);
-    next();
-  } catch (error) {
-    logger.warn('Invalid ID token', error);
-    res.status(401).json({ error: 'Invalid token' });
-  }
-}
-
-/** Use after requireAuth. Allows only users with the `admin` custom claim. */
-function requireAdmin(req: Request, res: Response, next: NextFunction) {
-  if ((req as AuthedRequest).user?.admin !== true) {
-    res.status(403).json({ error: 'Admin only' });
-    return;
-  }
-  next();
-}
 
 export function createApi() {
   const app = express();
@@ -83,7 +48,8 @@ export function createApi() {
     const { user } = req as AuthedRequest;
     const body = (req.body ?? {}) as Record<string, unknown>;
     const ref = getFirestore().collection('users').doc(user.uid);
-    const accountType = (await ref.get()).data()?.accountType;
+    const profile = (await ref.get()).data();
+    const accountType = profile?.accountType;
     if (!accountType) {
       res.status(409).json({ error: 'profile_incomplete' });
       return;
@@ -94,6 +60,11 @@ export function createApi() {
       const displayName = text(body.displayName, 80);
       if (!displayName) {
         res.status(400).json({ error: 'displayName' });
+        return;
+      }
+      // The documents were checked against this name.
+      if (displayName !== profile.displayName && isLocked(profile.professional?.verificationStatus)) {
+        res.status(409).json({ error: 'verification_locked' });
         return;
       }
       changes.displayName = displayName;
@@ -128,6 +99,7 @@ export function createApi() {
     // The Auth user goes last: if a step fails, they can still sign in and try again.
     // The trailing slash keeps the prefix from matching another uid.
     await getStorage().bucket().deleteFiles({ prefix: `users/${user.uid}/` });
+    await deleteVerificationData(user.uid);
     await getFirestore().collection('users').doc(user.uid).delete();
     // Also ends every session: requireAuth rejects tokens of deleted users.
     await getAuth().deleteUser(user.uid);
@@ -168,6 +140,14 @@ export function createApi() {
       res.status(409).json({ error: 'accountType_locked' });
       return;
     }
+    const subSpecialty = text(body.subSpecialty, 60);
+    const current = existing?.professional;
+    // Otherwise someone verified as a physiotherapist could turn into a doctor.
+    if (isLocked(current?.verificationStatus) && (displayName !== existing?.displayName
+      || specialty !== current.specialty || subSpecialty !== (current.subSpecialty ?? null))) {
+      res.status(409).json({ error: 'verification_locked' });
+      return;
+    }
     await ref.set({
       email: user.email ?? null,
       displayName,
@@ -178,14 +158,16 @@ export function createApi() {
       ...(accountType === 'professional' ? {
         professional: {
           specialty,
-          subSpecialty: text(body.subSpecialty, 60),
+          subSpecialty,
           // Only an admin can change this, after checking the documents.
-          verificationStatus: existing?.professional?.verificationStatus ?? 'pending',
+          verificationStatus: current?.verificationStatus ?? 'pending',
         },
       } : {}),
     }, { merge: true });
     res.json({ ok: true });
   });
+
+  router.use(verificationRoutes());
 
   // Admin-only routes go under /api/admin. Example: list the most recent users.
   router.get('/admin/users', requireAuth, requireAdmin, async (_req, res) => {

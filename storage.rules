@@ -11,6 +11,18 @@ service firebase.storage {
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
 
+    // Verification documents, named {kind}-{1..3} so each account has a fixed number of slots.
+    // Add-only: replacing or removing a file goes through the API (functions/src/verification.ts),
+    // so what an admin reviews cannot change after it was submitted.
+    match /verification/{uid}/{file} {
+      allow read: if request.auth != null && (request.auth.uid == uid || request.auth.token.admin == true);
+      allow create: if request.auth != null && request.auth.uid == uid
+        && resource == null
+        && file.matches('^(diploma|licence|identity|references)-[1-3]$')
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType in ['application/pdf', 'image/jpeg', 'image/png'];
+    }
+
     // Public assets (e.g. the family health notebook PDF): anyone can read,
     // only admins can upload or replace them.
     match /public/{allPaths=**} {

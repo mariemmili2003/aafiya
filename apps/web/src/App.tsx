@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 
 import { AccountPage } from './components/account-page';
+import { AdminPage } from './components/admin-page';
 import { AuthDialog, type AuthMode } from './components/auth-dialog';
 import { EmergencyBar } from './components/emergency-bar';
 import { FamilyNotebook } from './components/family-notebook';
@@ -127,12 +128,13 @@ function initialLanguage(): Language {
 }
 
 // Minimal client-side routing. Firebase Hosting already rewrites every path to index.html.
-type Route = 'home' | 'privacy' | 'terms' | 'account';
+type Route = 'home' | 'privacy' | 'terms' | 'account' | 'admin';
 function parseRoute(pathname: string): Route {
   const path = pathname.replace(/\/+$/, '') || '/';
   if (path === '/confidentialite') return 'privacy';
   if (path === '/conditions') return 'terms';
   if (path === '/espace') return 'account';
+  if (path === '/admin') return 'admin';
   return 'home';
 }
 
@@ -469,7 +471,8 @@ function App() {
       {!isHome && <main className="subpage">
         {route === 'privacy' && <PrivacyPolicy language={language} onNavigateHome={() => navigate('/')} />}
         {route === 'terms' && <TermsOfUse language={language} onNavigateHome={() => navigate('/')} />}
-        {route === 'account' && <AccountPage key={accountKey} language={language} onLogin={() => openAuth('login')} onSignedOut={() => navigate('/')} onDeleted={() => { navigate('/'); setInfo('deleted'); }} onCompleteProfile={() => openAuth('complete')} />}
+        {route === 'account' && <AccountPage key={accountKey} language={language} onLogin={() => openAuth('login')} onSignedOut={() => navigate('/')} onDeleted={() => { navigate('/'); setInfo('deleted'); }} onCompleteProfile={() => openAuth('complete')} onOpenAdmin={() => navigate('/admin')} />}
+        {route === 'admin' && <AdminPage key={accountKey} language={language} onLogin={() => openAuth('login')} onBack={() => navigate('/espace')} />}
       </main>}
 
       <footer className="footer">
