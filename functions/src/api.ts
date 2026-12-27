@@ -4,6 +4,8 @@ import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 
 import { isGovernorate } from './catalog.js';
+import { isSearchEnabled, listingRoutes, syncListing } from './listing.js';
+import { deleteReports, reportRoutes } from './reports.js';
 import { type AuthedRequest, requireAdmin, requireAuth, text } from './request.js';
 import { deleteVerificationData, isLocked, verificationRoutes } from './verification.js';
 
@@ -39,6 +41,7 @@ export function createApi() {
       email: user.email ?? null,
       emailVerified,
       admin: user.admin === true,
+      searchEnabled: await isSearchEnabled(),
       profile: (await ref.get()).data(),
     });
   });
@@ -85,6 +88,7 @@ export function createApi() {
 
     // update() fails on a missing document, so it cannot bring back a deleted profile.
     await ref.update({ ...changes, updatedAt: FieldValue.serverTimestamp() });
+    if (accountType === 'professional') await syncListing(user.uid);
     if (changes.displayName) await getAuth().updateUser(user.uid, { displayName: changes.displayName });
     res.json({ profile: (await ref.get()).data() });
   });
@@ -100,7 +104,10 @@ export function createApi() {
     // The trailing slash keeps the prefix from matching another uid.
     await getStorage().bucket().deleteFiles({ prefix: `users/${user.uid}/` });
     await deleteVerificationData(user.uid);
+    await deleteReports(user.uid);
     await getFirestore().collection('users').doc(user.uid).delete();
+    // After the profile, so that nothing can publish it again.
+    await syncListing(user.uid);
     // Also ends every session: requireAuth rejects tokens of deleted users.
     await getAuth().deleteUser(user.uid);
     res.json({ ok: true });
@@ -164,10 +171,13 @@ export function createApi() {
         },
       } : {}),
     }, { merge: true });
+    if (accountType === 'professional') await syncListing(user.uid);
     res.json({ ok: true });
   });
 
   router.use(verificationRoutes());
+  router.use(listingRoutes());
+  router.use(reportRoutes());
 
   // Admin-only routes go under /api/admin. Example: list the most recent users.
   router.get('/admin/users', requireAuth, requireAdmin, async (_req, res) => {

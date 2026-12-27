@@ -4,6 +4,7 @@ import { getStorage } from 'firebase-admin/storage';
 import { logger } from 'firebase-functions';
 
 import { requiredDocuments, spokenLanguageIds } from './catalog.js';
+import { syncListing, writeListing } from './listing.js';
 import { type AuthedRequest, requireAdmin, requireAuth, text } from './request.js';
 
 /**
@@ -90,6 +91,7 @@ export function verificationRoutes() {
       'professional.whatsapp': whatsapp,
       updatedAt: FieldValue.serverTimestamp(),
     });
+    await syncListing(ref.id);
     res.json({ profile: (await ref.get()).data() });
   });
 
@@ -218,14 +220,18 @@ export function verificationRoutes() {
 
     const ref = users().doc(uid);
     const decided = await getFirestore().runTransaction(async transaction => {
-      const professional = (await transaction.get(ref)).data()?.professional;
+      const profile = (await transaction.get(ref)).data();
+      const professional = profile?.professional;
       if (professional?.verificationStatus !== 'submitted') return false;
+      const verificationStatus = decision === 'approve' ? 'verified' : 'rejected';
       transaction.update(ref, {
-        'professional.verificationStatus': decision === 'approve' ? 'verified' : 'rejected',
+        'professional.verificationStatus': verificationStatus,
         'professional.decidedAt': FieldValue.serverTimestamp(),
         'professional.documents': FieldValue.delete(),
         'professional.rejectionReason': decision === 'reject' ? reason : FieldValue.delete(),
       });
+      // Goes public here when they already agreed to be listed.
+      writeListing(transaction, uid, { ...profile, professional: { ...professional, verificationStatus } });
       transaction.create(auditLog().doc(), {
         type: 'verification',
         uid,

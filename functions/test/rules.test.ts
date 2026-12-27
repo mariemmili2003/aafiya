@@ -46,6 +46,25 @@ describe('users/{uid} writes from the browser', () => {
   it('blocks writes even for admins', () => assertFails(updateDoc(doc(as('root', { admin: true }), 'users/alice'), { displayName: 'x' })));
 });
 
+// Issue #18
+describe('providers/{uid}', () => {
+  beforeEach(() => env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'providers/listed'), { published: true, displayName: 'Dr Karim' });
+    await setDoc(doc(context.firestore(), 'providers/hidden'), { published: false, displayName: 'Dr Hidden' });
+  }));
+  const visitor = () => env.unauthenticatedContext().firestore();
+
+  it('lets anyone read a published listing', () => assertSucceeds(getDoc(doc(visitor(), 'providers/listed'))));
+  it('hides a listing that is not published', () => assertFails(getDoc(doc(visitor(), 'providers/hidden'))));
+  it('hides unpublished listings from lists too', () => assertFails(getDocs(collection(visitor(), 'providers'))));
+  it('blocks publishing yourself', () => assertFails(setDoc(doc(as('alice'), 'providers/alice'), { published: true })));
+  it('blocks editing and deleting your listing', async () => {
+    await assertFails(updateDoc(doc(as('listed'), 'providers/listed'), { displayName: 'x' }));
+    await assertFails(deleteDoc(doc(as('listed'), 'providers/listed')));
+  });
+});
+
 describe('other collections', () => {
   it('are closed by default', () => assertFails(getDoc(doc(as('alice'), 'anything/else'))));
+  it.each(['reports/one', 'settings/public'])('keeps %s private', path => assertFails(getDoc(doc(as('alice'), path))));
 });
