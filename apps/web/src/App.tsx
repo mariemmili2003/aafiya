@@ -13,7 +13,7 @@ import { PrivacyPolicy } from './components/privacy-policy';
 import { useAuth } from './lib/auth';
 import { type AccountType, type Language, REEDUCATION, governorates, reeducationTypes, services } from './lib/catalog';
 
-type InfoKind = 'contact' | 'terms' | null;
+type InfoKind = 'contact' | 'terms' | 'deleted' | null;
 
 const copy = {
   ar: {
@@ -55,6 +55,7 @@ const copy = {
     footerContact: 'اتصل بينا', footerPrivacy: 'الخصوصية', footerTerms: 'شروط الاستخدام', footerFaq: 'أسئلة متكرّرة',
     contactTitle: 'التواصل مع Afiya', contactText: 'معلومات التواصل الرسمية مازالت موش منشورة. ما تبعثش معلومات صحية ولا شخصية عبر قنوات غير مؤكّدة.',
     termsTitle: 'شروط الاستخدام', termsText: 'شروط استعمال Afiya قاعدة تتحضّر وباش تتنشر قبل فتح البحث على المهنيين.',
+    deletedTitle: 'حسابك تفسخ', deletedText: 'فسخنا حسابك والمعلومات متاعك. تنجّم تعمل حساب جديد وقتلي تحبّ.',
     close: 'سكّر', understood: 'واضح', mobileMenu: 'حلّ القائمة', closeMenu: 'سكّر القائمة', homeAria: 'Afiya — الصفحة الرئيسية',
     artLabel: 'معاكم، خطوة بخطوة',
     titleMeta: 'Afiya — الرعاية اللي تناسب عايلتك', descriptionMeta: 'لوّج على خدمات الصحة، شبه الطبية، إعادة التأهيل والمرافقة في تونس مع Afiya.',
@@ -98,6 +99,7 @@ const copy = {
     footerContact: 'Contact', footerPrivacy: 'Confidentialité', footerTerms: 'Conditions', footerFaq: 'FAQ',
     contactTitle: 'Contacter Afiya', contactText: 'Les coordonnées officielles ne sont pas encore publiées. N’envoyez pas d’informations de santé ou personnelles par un canal non confirmé.',
     termsTitle: 'Conditions d’utilisation', termsText: 'Les conditions d’utilisation d’Afiya sont en préparation et seront publiées avant l’ouverture de la recherche de professionnels.',
+    deletedTitle: 'Votre compte est supprimé', deletedText: 'Votre compte et vos informations ont été supprimés. Vous pouvez créer un nouveau compte quand vous le souhaitez.',
     close: 'Fermer', understood: 'Compris', mobileMenu: 'Ouvrir le menu', closeMenu: 'Fermer le menu', homeAria: 'Afiya — accueil',
     artLabel: 'À vos côtés, pas à pas',
     titleMeta: 'Afiya — Des soins adaptés à votre famille', descriptionMeta: 'Trouvez des services de santé, paramédicaux, de rééducation et d’accompagnement en Tunisie avec Afiya.',
@@ -466,7 +468,7 @@ function App() {
 
       {!isHome && <main className="subpage">
         {route === 'privacy' && <PrivacyPolicy language={language} onNavigateHome={() => navigate('/')} />}
-        {route === 'account' && <AccountPage key={accountKey} language={language} onLogin={() => openAuth('login')} onSignedOut={() => navigate('/')} onCompleteProfile={() => openAuth('complete')} />}
+        {route === 'account' && <AccountPage key={accountKey} language={language} onLogin={() => openAuth('login')} onSignedOut={() => navigate('/')} onDeleted={() => { navigate('/'); setInfo('deleted'); }} onCompleteProfile={() => openAuth('complete')} />}
       </main>}
 
       <footer className="footer">

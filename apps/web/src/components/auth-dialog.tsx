@@ -4,9 +4,10 @@ import { sendPasswordResetEmail, updateProfile } from 'firebase/auth';
 import { BriefcaseMedical, Eye, EyeOff, UserRound, X } from 'lucide-react';
 
 import { apiFetch } from '../lib/api';
-import { useAuth } from '../lib/auth';
+import { sendVerification, useAuth } from '../lib/auth';
 import { type AccountType, type Language, REEDUCATION, governorates, reeducationTypes, services } from '../lib/catalog';
 import { auth } from '../lib/firebase';
+import { useDialogFocus } from '../lib/use-dialog-focus';
 import './auth-dialog.css';
 
 // 'complete' finishes the profile of someone who signed in with Google for the first time.
@@ -110,8 +111,6 @@ export function AuthDialog({ language, mode, initialType, onModeChange, onClose,
   const uid = useId();
   const { user, signInWithEmail, signUpWithEmail, signInWithGoogle } = useAuth();
   const dialogRef = useRef<HTMLElement>(null);
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
   const [accountType, setAccountType] = useState<AccountType>(initialType);
   const [name, setName] = useState(mode === 'complete' ? user?.displayName ?? '' : '');
   const [email, setEmail] = useState('');
@@ -127,28 +126,7 @@ export function AuthDialog({ language, mode, initialType, onModeChange, onClose,
 
   useEffect(() => { setError(''); setResetSent(false); }, [mode]);
 
-  // Focus the first field, close on Escape, keep Tab inside the dialog.
-  useEffect(() => {
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    dialogRef.current?.querySelector<HTMLElement>('input:not([type=radio]):not([type=checkbox]), select')?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onCloseRef.current();
-      if (event.key !== 'Tab' || !dialogRef.current) return;
-      const focusable = dialogRef.current.querySelectorAll<HTMLElement>('button, a[href], input, select');
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = previousOverflow;
-      opener?.focus();
-    };
-  }, []);
+  useDialogFocus(dialogRef, onClose);
 
   useEffect(() => {
     dialogRef.current?.querySelector<HTMLElement>('input:not([type=radio]):not([type=checkbox]), select')?.focus();
@@ -221,6 +199,8 @@ export function AuthDialog({ language, mode, initialType, onModeChange, onClose,
     try {
       const account = needsCredentials ? await signUpWithEmail(email.trim(), password) : user;
       if (!account) { setError(t.errors.generic); return; }
+      // Not blocking: Mon espace shows a banner with a button to send it again.
+      if (needsCredentials) sendVerification(account, language).catch(() => undefined);
       if (account.displayName !== name.trim()) await updateProfile(account, { displayName: name.trim() });
       const profile: ProfileInput = {
         accountType,

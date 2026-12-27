@@ -1,10 +1,11 @@
 import { type ReactNode, createContext, useContext, useEffect, useMemo, useState } from 'react';
 import {
   GoogleAuthProvider, type User,
-  createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword,
+  createUserWithEmailAndPassword, onAuthStateChanged, sendEmailVerification, signInWithEmailAndPassword,
   signInWithPopup, signOut as firebaseSignOut,
 } from 'firebase/auth';
 
+import type { Language } from './catalog';
 import { auth } from './firebase';
 
 type AuthContextValue = {
@@ -37,6 +38,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }), [user, loading]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+/** Emails the "confirm your address" link, in the language of the site. */
+export function sendVerification(user: User, language: Language) {
+  auth.languageCode = language;
+  return sendEmailVerification(user);
 }
 
 export function useAuth() {
