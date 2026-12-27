@@ -49,7 +49,7 @@ Other commands: `pnpm typecheck`, `pnpm build`, `pnpm test` (see below), `pnpm d
 pnpm test
 ```
 
-Starts the Auth and Firestore emulators on the offline `demo-afiya` project, runs the tests in `functions/test/`, then stops them. Needs Java. The tests refuse to run against anything but a `demo-*` emulator project.
+Starts the Auth, Firestore and Storage emulators on the offline `demo-afiya` project, runs the tests in `functions/test/`, then stops them. Needs Java. The tests refuse to run against anything but a `demo-*` emulator project.
 
 - `functions/test/api.test.ts`: every API route, including rejected tokens of deleted, disabled or revoked accounts.
 - `functions/test/rules.test.ts`: Firestore security rules (who can read and write `users/{uid}`).
@@ -60,12 +60,16 @@ They also run on every pull request and before every production deploy.
 
 Email/password and Google (`useAuth()` in `apps/web/src/lib/auth.tsx`). Everyone chooses **patient** or **professional** once: in the sign-up form, or, after a first Google sign-in, in a short "complete your account" step. The choice is saved by `POST /api/profile`; professionals start as `pending` verification.
 
+Email sign-ups get a verification email from Firebase; Mon espace shows a banner with a resend button until the address is confirmed.
+
 ## API
 
 | Route | Auth | Does |
 |---|---|---|
 | `GET /api/health` | none | `{ "status": "ok" }` |
-| `GET /api/me` | `Authorization: Bearer <Firebase ID token>` | Returns the caller (incl. `admin: true/false`) and creates `users/{uid}` in Firestore on first call |
+| `GET /api/me` | `Authorization: Bearer <Firebase ID token>` | Returns the caller (incl. `admin` and `emailVerified`, both `true/false`) and creates `users/{uid}` in Firestore on first call |
+| `PATCH /api/me` | ID token | Edits `displayName` and/or `governorate` (must be in the catalog; professionals cannot clear it) |
+| `DELETE /api/me` | ID token from a sign-in in the last 5 minutes | Deletes the caller's files, `users/{uid}` and Auth user. Cannot be undone |
 | `POST /api/profile` | ID token | Saves `accountType` (`patient` or `professional`, cannot be changed later), `displayName`, `governorate`; professionals also send `specialty` (0-5) and `subSpecialty` and start as `verificationStatus: pending` |
 | `GET /api/admin/users` | ID token with the `admin` claim | Lists the 50 newest user profiles |
 

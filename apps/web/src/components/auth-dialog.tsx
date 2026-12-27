@@ -22,7 +22,7 @@ const copy = {
     name: 'الاسم واللقب', email: 'الإيميل', password: 'كلمة السر', passwordHint: '8 حروف على الأقل.',
     show: 'ورّي كلمة السر', hide: 'خبّي كلمة السر',
     optional: '(اختياري)', specialty: 'الاختصاص', choose: 'اختار…', reeducation: 'نوع إعادة التأهيل', governorate: 'الولاية',
-    consentBefore: 'قريت ونوافق على ', consentLink: 'سياسة الخصوصية', consentAfter: '.',
+    consentBefore: 'قريت ونوافق على ', consentTerms: 'شروط الاستخدام', consentAnd: ' و', consentLink: 'سياسة الخصوصية', consentAfter: '.',
     proNote: 'بروفايلك ما يتنشرش قبل ما نتثبّتو من وثائقك.',
     submitLogin: 'دخول', submitRegister: 'اعمل الحساب', submitReset: 'ابعثلي رابط',
     forgot: 'نسيت كلمة السر؟', noAccount: 'ما عندكش حساب؟', hasAccount: 'عندك حساب؟', back: 'رجوع للدخول',
@@ -32,7 +32,7 @@ const copy = {
     google: 'كمّل بـ Google', or: 'ولا',
     completeTitle: 'كمّل حسابك', completeIntro: 'خطوة وحدة: قلّنا شكون إنتي باش نحضّرولك الفضاء المناسب.', submitComplete: 'كمّل',
     errors: {
-      required: 'عمّر الخانات الكل.', consent: 'لازم توافق على سياسة الخصوصية.',
+      required: 'عمّر الخانات الكل.', consent: 'لازم توافق على شروط الاستخدام وسياسة الخصوصية.',
       'auth/popup-blocked': 'المتصفّح سكّر نافذة Google. اسمح بالنوافذ وعاود.',
       'auth/account-exists-with-different-credential': 'الإيميل هذا عندو حساب بكلمة سر. ادخل بالإيميل وكلمة السر.',
       'auth/unauthorized-domain': 'الدخول بـ Google موش متوفّر في العنوان هذا.',
@@ -54,7 +54,7 @@ const copy = {
     name: 'Nom et prénom', email: 'E-mail', password: 'Mot de passe', passwordHint: '8 caractères minimum.',
     show: 'Afficher le mot de passe', hide: 'Masquer le mot de passe',
     optional: '(facultatif)', specialty: 'Spécialité', choose: 'Choisir…', reeducation: 'Type de rééducation', governorate: 'Gouvernorat',
-    consentBefore: 'J’ai lu et j’accepte la ', consentLink: 'politique de confidentialité', consentAfter: '.',
+    consentBefore: 'J’ai lu et j’accepte les ', consentTerms: 'conditions d’utilisation', consentAnd: ' et la ', consentLink: 'politique de confidentialité', consentAfter: '.',
     proNote: 'Votre profil ne sera publié qu’après vérification de vos documents.',
     submitLogin: 'Se connecter', submitRegister: 'Créer mon compte', submitReset: 'Envoyer le lien',
     forgot: 'Mot de passe oublié ?', noAccount: 'Pas encore de compte ?', hasAccount: 'Déjà un compte ?', back: 'Retour à la connexion',
@@ -64,7 +64,7 @@ const copy = {
     google: 'Continuer avec Google', or: 'ou',
     completeTitle: 'Finalisez votre compte', completeIntro: 'Une dernière étape : dites-nous qui vous êtes pour préparer le bon espace.', submitComplete: 'Continuer',
     errors: {
-      required: 'Merci de remplir tous les champs.', consent: 'Merci d’accepter la politique de confidentialité.',
+      required: 'Merci de remplir tous les champs.', consent: 'Merci d’accepter les conditions d’utilisation et la politique de confidentialité.',
       'auth/popup-blocked': 'La fenêtre Google a été bloquée. Autorisez les fenêtres pop-up puis réessayez.',
       'auth/account-exists-with-different-credential': 'Un compte existe déjà avec cet e-mail et un mot de passe. Connectez-vous avec votre e-mail.',
       'auth/unauthorized-domain': 'La connexion Google n’est pas disponible sur cette adresse.',
@@ -103,10 +103,9 @@ type Props = {
   onModeChange: (mode: AuthMode) => void;
   onClose: () => void;
   onSuccess: () => void;
-  onOpenPrivacy: () => void;
 };
 
-export function AuthDialog({ language, mode, initialType, onModeChange, onClose, onSuccess, onOpenPrivacy }: Props) {
+export function AuthDialog({ language, mode, initialType, onModeChange, onClose, onSuccess }: Props) {
   const t = copy[language];
   const uid = useId();
   const { user, signInWithEmail, signUpWithEmail, signInWithGoogle } = useAuth();
@@ -322,7 +321,8 @@ export function AuthDialog({ language, mode, initialType, onModeChange, onClose,
           {profileStep && (
             <label className="auth-consent">
               <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} data-testid="checkbox-consent" />
-              <span>{t.consentBefore}<button type="button" className="auth-link" onClick={onOpenPrivacy}>{t.consentLink}</button>{t.consentAfter}</span>
+              {/* New tabs, so that reading them does not lose what was typed here. */}
+              <span>{t.consentBefore}<a className="auth-link" href="/conditions" target="_blank" data-testid="link-consent-terms">{t.consentTerms}</a>{t.consentAnd}<a className="auth-link" href="/confidentialite" target="_blank" data-testid="link-consent-privacy">{t.consentLink}</a>{t.consentAfter}</span>
             </label>
           )}
 
