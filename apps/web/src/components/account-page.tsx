@@ -8,6 +8,7 @@ import { AppointmentChecklist } from './appointment-checklist';
 import { PENDING_PROFILE_KEY, type ProfileInput, saveProfile } from './auth-dialog';
 import { CareTips } from './care-tips';
 import { DeleteAccountDialog } from './delete-account-dialog';
+import { ListingCard } from './listing-card';
 import { MedicineSchedule } from './medicine-schedule';
 import { ProProfileCard } from './pro-profile-card';
 import { ProfileCard } from './profile-card';
@@ -25,6 +26,9 @@ export type ProfessionalProfile = {
   area?: string;
   phone?: string | null;
   whatsapp?: string | null;
+  listingConsent?: boolean;
+  unpublished?: boolean;
+  unpublishedReason?: string;
 };
 
 export type Profile = {
@@ -36,20 +40,22 @@ export type Profile = {
 
 const copy = {
   ar: {
-    hello: 'أهلا', patientSpace: 'فضاء المريض', proSpace: 'الفضاء المهني', signOut: 'خروج', admin: 'التثبّت من المهنيين',
+    hello: 'أهلا', patientSpace: 'فضاء المريض', proSpace: 'الفضاء المهني', signOut: 'خروج', admin: 'فضاء المسؤولين',
     loading: 'قاعد نحضّرو فضاءك…', signedOut: 'لازمك تدخل باش تشوف فضاءك.', login: 'دخول',
     profileError: 'ما نجّمناش نجيبو معلومات حسابك توّا. أدوات المريض تخدم عادي.',
     searchSoonTitle: 'البحث على المهنيين قريب',
     searchSoonText: 'المهنيين مازالوا موش مسجّلين. باش نعلموك أوّل ما يولّيو متوفّرين في ولايتك.',
+    searchTitle: 'لوّج على مهني', searchText: 'البحث يورّيك المهنيين اللي ثبّتنا من وثائقهم وقبلو يتنشرو.', searchButton: 'لوّج',
     tabs: ['جدول الدواء', 'قبل الموعد', 'نصائح'],
     completeTitle: 'حسابك موش كامل', completeText: 'قلّنا إذا إنتي مريض ولا مهني صحّة باش نحضّرولك الفضاء المناسب.', completeButton: 'كمّل حسابي',
   },
   fr: {
-    hello: 'Bonjour', patientSpace: 'Espace patient', proSpace: 'Espace professionnel', signOut: 'Se déconnecter', admin: 'Vérifier les professionnels',
+    hello: 'Bonjour', patientSpace: 'Espace patient', proSpace: 'Espace professionnel', signOut: 'Se déconnecter', admin: 'Espace administrateur',
     loading: 'Préparation de votre espace…', signedOut: 'Connectez-vous pour accéder à votre espace.', login: 'Se connecter',
     profileError: 'Impossible de charger votre profil pour le moment. Les outils patient restent disponibles.',
     searchSoonTitle: 'La recherche de professionnels arrive bientôt',
     searchSoonText: 'Les professionnels ne sont pas encore répertoriés. Nous vous préviendrons dès qu’ils seront disponibles dans votre gouvernorat.',
+    searchTitle: 'Trouver un professionnel', searchText: 'La recherche montre les professionnels dont nous avons vérifié les documents et qui ont accepté d’être publiés.', searchButton: 'Rechercher',
     tabs: ['Planning des médicaments', 'Avant un rendez-vous', 'Conseils aidants'],
     completeTitle: 'Votre compte n’est pas finalisé', completeText: 'Dites-nous si vous êtes patient ou professionnel de santé pour préparer le bon espace.', completeButton: 'Finaliser mon compte',
   },
@@ -57,15 +63,16 @@ const copy = {
 
 const tabIcons = [Pill, CalendarCheck, HandHeart];
 
-type Props = { language: Language; onLogin: () => void; onSignedOut: () => void; onDeleted: () => void; onCompleteProfile: () => void; onOpenAdmin: () => void };
+type Props = { language: Language; onLogin: () => void; onSignedOut: () => void; onDeleted: () => void; onCompleteProfile: () => void; onOpenAdmin: () => void; onSearch: () => void };
 
-export function AccountPage({ language, onLogin, onSignedOut, onDeleted, onCompleteProfile, onOpenAdmin }: Props) {
+export function AccountPage({ language, onLogin, onSignedOut, onDeleted, onCompleteProfile, onOpenAdmin, onSearch }: Props) {
   const t = copy[language];
   const { user, loading, signOut } = useAuth();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileError, setProfileError] = useState(false);
   const [emailVerified, setEmailVerified] = useState(true);
   const [admin, setAdmin] = useState(false);
+  const [searchEnabled, setSearchEnabled] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [tab, setTab] = useState(0);
 
@@ -77,11 +84,12 @@ export function AccountPage({ language, onLogin, onSignedOut, onDeleted, onCompl
         // Finish a sign-up whose profile call failed earlier.
         const pending = localStorage.getItem(PENDING_PROFILE_KEY);
         if (pending) await saveProfile(JSON.parse(pending) as ProfileInput).catch(() => undefined);
-        const me = await apiFetch<{ emailVerified: boolean; admin: boolean; profile?: Profile }>('/me');
+        const me = await apiFetch<{ emailVerified: boolean; admin: boolean; searchEnabled: boolean; profile?: Profile }>('/me');
         if (!cancelled) {
           setProfile(me.profile ?? {});
           setEmailVerified(me.emailVerified);
           setAdmin(me.admin);
+          setSearchEnabled(me.searchEnabled);
         }
       } catch {
         if (!cancelled) {
@@ -165,12 +173,18 @@ export function AccountPage({ language, onLogin, onSignedOut, onDeleted, onCompl
         <>
           <VerificationCard language={language} uid={user.uid} professional={profile?.professional ?? {}} onChanged={setProfile} />
           <ProProfileCard language={language} professional={profile?.professional ?? {}} onSaved={setProfile} />
+          <ListingCard language={language} uid={user.uid} professional={profile?.professional ?? {}} searchEnabled={searchEnabled} onChanged={setProfile} />
         </>
       ) : (
         <>
           <section className="account-soon">
             <Search aria-hidden="true" />
-            <div><h2>{t.searchSoonTitle}</h2><p>{t.searchSoonText}</p></div>
+            {searchEnabled ? (
+              <div>
+                <h2>{t.searchTitle}</h2><p>{t.searchText}</p>
+                <button type="button" className="btn btn-primary" onClick={onSearch} data-testid="button-account-search">{t.searchButton}</button>
+              </div>
+            ) : <div><h2>{t.searchSoonTitle}</h2><p>{t.searchSoonText}</p></div>}
           </section>
           <div className="account-tabs" role="tablist">
             {t.tabs.map((label, index) => {

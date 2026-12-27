@@ -9,6 +9,7 @@
 .account-soon > svg { width:26px; height:26px; color:#1e594e; flex:none; margin-top:3px; }
 .account-soon h2 { font-size:19px; margin:0 0 6px; color:#173e37; }
 .account-soon p { margin:0; color:#4d6b60; line-height:1.7; }
+.account-soon .btn { margin-top:14px; }
 .account-tabs { display:flex; gap:8px; flex-wrap:wrap; border-bottom:1px solid #d9e2d8; margin-bottom:28px; }
 .account-tabs button { display:inline-flex; align-items:center; gap:8px; border:0; background:none; padding:12px 16px; font:inherit; font-weight:700; font-size:15px; color:#60796e; cursor:pointer; border-bottom:3px solid transparent; margin-bottom:-1px; }
 .account-tabs button svg { width:18px; height:18px; }
@@ -88,3 +89,7 @@
 .admin-done { color:#1e594e; background:#e3eee4; padding:12px 16px; margin:0 0 20px; }
 .account-profile > p + .auth-form, .account-profile > p + .account-details { margin-top:18px; }
 .verification-documents + .verification-hint, .verification-reason + p { margin-top:12px; }
+.account-card .listing-consent { margin-top:18px; font-size:15px; color:#173e37; }
+.listing-consent + .verification-hint { margin:10px 0 0; }
+.admin-section { font-size:24px; color:#173e37; margin:40px 0 16px; }
+.admin-request h3 { font-size:20px; margin:0 0 12px; color:#173e37; }

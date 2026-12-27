@@ -61,3 +61,11 @@ export function documentLabel(name: string, language: Language) {
   const [kind, number] = name.split('-');
   return `${documentNames[language][kind as DocumentKind]} ${number}`;
 }
+
+export type ReportReason = 'wrong_info' | 'impersonation' | 'behaviour' | 'other';
+
+/** Why someone reports a professional's profile. Same ids as REASONS in functions/src/reports.ts. */
+export const reportReasons: Record<Language, Record<ReportReason, string>> = {
+  ar: { wrong_info: 'المعلومات غالطة', impersonation: 'موش هو المهني اللي يقول عليه', behaviour: 'تصرّف موش لائق ولا خطير', other: 'مشكل آخر' },
+  fr: { wrong_info: 'Les informations sont fausses', impersonation: 'Cette personne n’est pas le professionnel indiqué', behaviour: 'Comportement déplacé ou dangereux', other: 'Autre problème' },
+};

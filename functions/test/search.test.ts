@@ -6,9 +6,10 @@ import { Timestamp, getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 
 import { createUser, freshToken, resetEmulators } from './helpers.js';
-import { REEDUCATION, reeducationTypes } from '../../apps/web/src/lib/catalog.js';
+import { REEDUCATION, reeducationTypes, reportReasons } from '../../apps/web/src/lib/catalog.js';
 import { createApi } from '../src/api.js';
 import { REEDUCATION as apiReeducation, reeducationTypeIds } from '../src/catalog.js';
+import { REASONS } from '../src/reports.js';
 
 const app = createApi();
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
@@ -265,6 +266,11 @@ describe('search setting', () => {
 
 // Issue #22
 describe('reports', () => {
+  it('have the same reasons as the web app, in both languages', () => {
+    expect(Object.keys(reportReasons.fr)).toEqual(REASONS);
+    expect(Object.keys(reportReasons.ar)).toEqual(REASONS);
+  });
+
   it('reach the admin, once per person and profile', async () => {
     const [user, patient, admin] = [await signUpListed(), await createUser(), await createAdmin()];
     await report(patient, user.uid, { details: ' Mauvais numéro ' }).expect(200);

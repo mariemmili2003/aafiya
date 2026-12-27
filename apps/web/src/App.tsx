@@ -10,10 +10,14 @@ import { AuthDialog, type AuthMode } from './components/auth-dialog';
 import { EmergencyBar } from './components/emergency-bar';
 import { FamilyNotebook } from './components/family-notebook';
 import { Faq } from './components/faq';
+import { ProviderPage } from './components/provider-page';
+import { ProviderResults } from './components/provider-results';
 import { PrivacyPolicy } from './components/privacy-policy';
 import { TermsOfUse } from './components/terms-of-use';
+import { apiFetch } from './lib/api';
 import { useAuth } from './lib/auth';
 import { type AccountType, type Language, REEDUCATION, governorates, reeducationTypes, services } from './lib/catalog';
+import type { ProviderSummary, SearchPage } from './lib/providers';
 
 type InfoKind = 'contact' | 'deleted' | null;
 
@@ -28,6 +32,8 @@ const copy = {
     searchButton: 'لوّج', serviceAria: 'نوع الخدمة', reeducationAria: 'نوع إعادة التأهيل', locationAria: 'الولاية',
     chooseService: 'اختار خدمة باش نبداو.',
     notListed: (what: string, where: string) => `المهنيين في «${what}»${where ? ` في ${where}` : ''} مازالوا موش مسجّلين على Afiya. ما نعرضو حتى اسم موش متثبّت منو.`,
+    searching: 'قاعدين نلوّجو…', searchError: 'البحث ما خدمش. ثبّت الكونكسيون وعاود.',
+    found: 'هاو المهنيين اللي لقيناهم، اللوطة.',
     notifyMe: 'اعمل حساب ونعلموك أوّل ما يتوفّرو',
     heroPro: 'إنتي مهني صحّة؟ سجّل بروفايلك',
     aboutKicker: 'شنوّة Afiya؟', aboutTitle: 'منصّة تونسية تقرّبك من الرعاية اللي تحتاجها.',
@@ -71,6 +77,8 @@ const copy = {
     searchButton: 'Rechercher', serviceAria: 'Type de service', reeducationAria: 'Type de rééducation', locationAria: 'Gouvernorat',
     chooseService: 'Choisissez un service pour commencer.',
     notListed: (what: string, where: string) => `Les professionnels en « ${what} »${where ? ` à ${where}` : ''} ne sont pas encore répertoriés sur Afiya. Nous n’affichons aucun profil non vérifié.`,
+    searching: 'Recherche en cours…', searchError: 'La recherche n’a pas abouti. Vérifiez votre connexion et réessayez.',
+    found: 'Les professionnels trouvés sont affichés plus bas.',
     notifyMe: 'Créer un compte pour être prévenu·e',
     heroPro: 'Vous êtes professionnel de santé ? Créez votre profil',
     aboutKicker: 'Qu’est-ce qu’Afiya ?', aboutTitle: 'Une plateforme tunisienne qui vous rapproche des bons soins.',
@@ -128,26 +136,37 @@ function initialLanguage(): Language {
 }
 
 // Minimal client-side routing. Firebase Hosting already rewrites every path to index.html.
-type Route = 'home' | 'privacy' | 'terms' | 'account' | 'admin';
+type Route = 'home' | 'privacy' | 'terms' | 'account' | 'admin' | 'provider';
+const PROVIDER_PATH = /^\/pro\/([^/]+)\/*$/;
 function parseRoute(pathname: string): Route {
   const path = pathname.replace(/\/+$/, '') || '/';
   if (path === '/confidentialite') return 'privacy';
   if (path === '/conditions') return 'terms';
   if (path === '/espace') return 'account';
   if (path === '/admin') return 'admin';
+  if (PROVIDER_PATH.test(path)) return 'provider';
   return 'home';
 }
+
+type SearchState = {
+  status: 'idle' | 'loading' | 'done' | 'error'; providers: ProviderSummary[];
+  cursor: string | null; more: 'idle' | 'loading' | 'error';
+};
+const NO_SEARCH: SearchState = { status: 'idle', providers: [], cursor: null, more: 'idle' };
 
 function App() {
   const { user } = useAuth();
   const [language, setLanguage] = useState<Language>(initialLanguage);
-  const [route, setRoute] = useState<Route>(() => parseRoute(window.location.pathname));
+  const [pathname, setPathname] = useState(window.location.pathname);
+  const route = parseRoute(pathname);
   const isHome = route === 'home';
+  const providerId = PROVIDER_PATH.exec(pathname)?.[1] ?? '';
   const [menuOpen, setMenuOpen] = useState(false);
   const [service, setService] = useState('');
   const [reeducation, setReeducation] = useState('');
   const [governorate, setGovernorate] = useState('');
-  const [searched, setSearched] = useState(false);
+  const [search, setSearch] = useState<SearchState>(NO_SEARCH);
+  const searchRun = useRef(0);
   const [authState, setAuthState] = useState<{ mode: AuthMode; type: AccountType } | null>(null);
   const [info, setInfo] = useState<InfoKind>(null);
   const infoCloseRef = useRef<HTMLButtonElement>(null);
@@ -158,7 +177,7 @@ function App() {
   useEffect(() => {
     document.documentElement.lang = rtl ? 'aeb' : 'fr';
     document.documentElement.dir = rtl ? 'rtl' : 'ltr';
-    document.title = t.titleMeta;
+    if (route !== 'provider') document.title = t.titleMeta; // that page sets its own
     const setMeta = (selector: string, attr: 'name' | 'property', key: string, value: string) => {
       let el = document.querySelector<HTMLMetaElement>(selector);
       if (!el) { el = document.createElement('meta'); el.setAttribute(attr, key); document.head.appendChild(el); }
@@ -167,7 +186,7 @@ function App() {
     setMeta('meta[name="description"]', 'name', 'description', t.descriptionMeta);
     setMeta('meta[property="og:title"]', 'property', 'og:title', t.titleMeta);
     setMeta('meta[property="og:description"]', 'property', 'og:description', t.descriptionMeta);
-  }, [rtl, t.descriptionMeta, t.titleMeta]);
+  }, [route, rtl, t.descriptionMeta, t.titleMeta]);
 
   useEffect(() => {
     writeStored('afiya-lang', language);
@@ -179,7 +198,7 @@ function App() {
   }, [language]);
 
   useEffect(() => {
-    const onPopState = () => setRoute(parseRoute(window.location.pathname));
+    const onPopState = () => setPathname(window.location.pathname);
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
@@ -192,7 +211,7 @@ function App() {
       if (target) target.scrollIntoView();
       else window.scrollTo(0, 0);
     });
-  }, [route]);
+  }, [pathname]);
 
   const navigate = useCallback((to: string) => {
     const url = new URL(to, window.location.origin);
@@ -203,7 +222,7 @@ function App() {
       return;
     }
     window.history.pushState({}, '', url);
-    setRoute(parseRoute(url.pathname));
+    setPathname(url.pathname);
   }, []);
 
   // Section links scroll on the home page; from another page they go home first.
@@ -244,16 +263,63 @@ function App() {
 
   const toggleLanguage = () => { setLanguage(rtl ? 'fr' : 'ar'); setMenuOpen(false); };
 
-  function submitSearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setSearched(true);
+  // Any change to the form hides the results, which no longer match it.
+  function resetSearch() {
+    searchRun.current++;
+    setSearch(NO_SEARCH);
   }
+
+  const fetchProviders = (cursor?: string) => apiFetch<SearchPage>(`/providers?${new URLSearchParams({
+    service, ...(reeducation && { reeducation }), ...(governorate && { governorate }), ...(cursor && { cursor }),
+  })}`);
+
+  async function submitSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!service) { setSearch({ ...NO_SEARCH, status: 'done' }); return; }
+    const run = ++searchRun.current;
+    setSearch({ ...NO_SEARCH, status: 'loading' });
+    try {
+      // While the search is turned off, the answer is an empty list: the "not listed yet" message shows.
+      const page = await fetchProviders();
+      if (run !== searchRun.current) return;
+      setSearch({ ...NO_SEARCH, status: 'done', providers: page.providers, cursor: page.cursor });
+      if (page.providers.length) requestAnimationFrame(() => {
+        document.getElementById('resultats')?.scrollIntoView({ behavior: 'smooth' });
+        document.getElementById('resultats-title')?.focus({ preventScroll: true });
+      });
+    } catch {
+      if (run === searchRun.current) setSearch({ ...NO_SEARCH, status: 'error' });
+    }
+  }
+
+  async function loadMore() {
+    if (!search.cursor) return;
+    const run = searchRun.current;
+    setSearch(current => ({ ...current, more: 'loading' }));
+    try {
+      const page = await fetchProviders(search.cursor);
+      if (run === searchRun.current) setSearch(current => ({ ...current, more: 'idle', providers: [...current.providers, ...page.providers], cursor: page.cursor }));
+    } catch {
+      if (run === searchRun.current) setSearch(current => ({ ...current, more: 'error' }));
+    }
+  }
+
+  // Coming back from a profile, with either back button, lands on the results again.
+  const providerLink = (path: string) => ({
+    href: path,
+    onClick: (event: MouseEvent<HTMLAnchorElement>) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey) return; // new tab
+      event.preventDefault();
+      window.history.replaceState(window.history.state, '', '#resultats');
+      navigate(path);
+    },
+  });
 
   // Clicking a service card fills the hero search with it.
   function pickService(index: number) {
     setService(String(index));
     setReeducation('');
-    setSearched(false);
+    resetSearch();
     document.getElementById('hero-search')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
@@ -300,7 +366,7 @@ function App() {
               <form id="hero-search" className={`search-panel reveal reveal-delay-2${isReeducation ? ' has-sub' : ''}`} onSubmit={submitSearch} role="search">
                 <label className="search-field">
                   <Search aria-hidden="true" />
-                  <select value={service} onChange={event => { setService(event.target.value); setReeducation(''); setSearched(false); }} aria-label={t.serviceAria} data-testid="select-service">
+                  <select value={service} onChange={event => { setService(event.target.value); setReeducation(''); resetSearch(); }} aria-label={t.serviceAria} data-testid="select-service">
                     <option value="">{t.servicePlaceholder}</option>
                     {serviceNames.map((name, index) => <option key={name} value={index}>{name}</option>)}
                   </select>
@@ -308,7 +374,7 @@ function App() {
                 {isReeducation && (
                   <label className="search-field search-sub">
                     <Footprints aria-hidden="true" />
-                    <select value={reeducation} onChange={event => { setReeducation(event.target.value); setSearched(false); }} aria-label={t.reeducationAria} data-testid="select-reeducation">
+                    <select value={reeducation} onChange={event => { setReeducation(event.target.value); resetSearch(); }} aria-label={t.reeducationAria} data-testid="select-reeducation">
                       <option value="">{t.reeducationPlaceholder}</option>
                       {reeducationTypes.map(type => <option key={type.id} value={type.id}>{type[language]}</option>)}
                     </select>
@@ -316,14 +382,17 @@ function App() {
                 )}
                 <label className="search-field">
                   <MapPin aria-hidden="true" />
-                  <select value={governorate} onChange={event => { setGovernorate(event.target.value); setSearched(false); }} aria-label={t.locationAria} data-testid="select-governorate">
+                  <select value={governorate} onChange={event => { setGovernorate(event.target.value); resetSearch(); }} aria-label={t.locationAria} data-testid="select-governorate">
                     <option value="">{t.locationPlaceholder}</option>
                     {governorates.map(g => <option key={g.id} value={g.id}>{g[language]}</option>)}
                   </select>
                 </label>
-                <button className="btn btn-primary" type="submit" data-testid="button-search"><Search aria-hidden="true" />{t.searchButton}</button>
-                {searched && <div className="search-results" role="status" aria-live="polite" data-testid="status-search-results">
-                  {serviceIndex === null ? <span>{t.chooseService}</span> : <>
+                <button className="btn btn-primary" type="submit" disabled={search.status === 'loading'} data-testid="button-search"><Search aria-hidden="true" />{t.searchButton}</button>
+                {search.status !== 'idle' && <div className={search.providers.length ? 'sr-only' : 'search-results'} role="status" aria-live="polite" data-testid="status-search-results">
+                  {serviceIndex === null ? <span>{t.chooseService}</span>
+                    : search.status === 'loading' ? <span>{t.searching}</span>
+                    : search.status === 'error' ? <span>{t.searchError}</span>
+                    : search.providers.length ? <span>{t.found}</span> : <>
                     <span>{t.notListed(searchedWhat, searchedWhere)}</span>
                     {user
                       ? <a className="btn btn-primary search-cta" {...pageLink('/espace')}>{t.mySpace}{arrow}</a>
@@ -350,6 +419,17 @@ function App() {
               </figure>
             </div>
           </div>
+          {!!search.providers.length && <ProviderResults
+            language={language}
+            what={searchedWhat}
+            where={searchedWhere}
+            providers={search.providers}
+            hasMore={!!search.cursor}
+            loadingMore={search.more === 'loading'}
+            moreFailed={search.more === 'error'}
+            onMore={loadMore}
+            linkTo={providerLink}
+          />}
         </section>
 
         <section id="about" className="section why-section">
@@ -471,7 +551,8 @@ function App() {
       {!isHome && <main className="subpage">
         {route === 'privacy' && <PrivacyPolicy language={language} onNavigateHome={() => navigate('/')} />}
         {route === 'terms' && <TermsOfUse language={language} onNavigateHome={() => navigate('/')} />}
-        {route === 'account' && <AccountPage key={accountKey} language={language} onLogin={() => openAuth('login')} onSignedOut={() => navigate('/')} onDeleted={() => { navigate('/'); setInfo('deleted'); }} onCompleteProfile={() => openAuth('complete')} onOpenAdmin={() => navigate('/admin')} />}
+        {route === 'account' && <AccountPage key={accountKey} language={language} onLogin={() => openAuth('login')} onSignedOut={() => navigate('/')} onDeleted={() => { navigate('/'); setInfo('deleted'); }} onCompleteProfile={() => openAuth('complete')} onOpenAdmin={() => navigate('/admin')} onSearch={() => navigate('/#hero-search')} />}
+        {route === 'provider' && <ProviderPage key={pathname} language={language} id={providerId} onBack={() => navigate(search.providers.length ? '/#resultats' : '/')} onLogin={() => openAuth('login')} />}
         {route === 'admin' && <AdminPage key={accountKey} language={language} onLogin={() => openAuth('login')} onBack={() => navigate('/espace')} />}
       </main>}
 
@@ -501,7 +582,7 @@ function App() {
         initialType={authState.type}
         onModeChange={mode => setAuthState(state => state && { ...state, mode })}
         onClose={closeAuth}
-        onSuccess={() => { setAuthState(null); setAccountKey(k => k + 1); navigate('/espace'); }}
+        onSuccess={() => { setAuthState(null); setAccountKey(k => k + 1); if (route !== 'provider') navigate('/espace'); }}
       />}
 
       {info && <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setInfo(null); }}>

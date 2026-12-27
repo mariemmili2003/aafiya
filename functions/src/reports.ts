@@ -5,7 +5,8 @@ import { providers, writeListing } from './listing.js';
 import { type AuthedRequest, requireAdmin, requireAuth, text } from './request.js';
 
 /** "Report this profile" and what admins do about it (issue #22). */
-const REASONS = ['wrong_info', 'impersonation', 'behaviour', 'other'];
+/** Same ids as `reportReasons` in the web catalog. */
+export const REASONS = ['wrong_info', 'impersonation', 'behaviour', 'other'];
 const MAX_REPORTS_PER_DAY = 5;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
