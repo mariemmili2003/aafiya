@@ -14,7 +14,7 @@ const copy: Record<Language, LegalCopy> = {
     sections: [
       { title: 'شنوّة Afiya', body: [
         'Afiya منصّة تونسية مازالت في طور التطوير. هدفها تعاون العايلات باش يلقاو مهنيين في الصحة، شبه الطبي، إعادة التأهيل، المرافقة والمساعدة في الدار.',
-        'توّا تنجّم تعمل حساب، تستعمل أدوات المريض (جدول الدواء، قائمة الموعد، النصائح) وتطبع دفتر صحة العايلة. البحث على المهنيين والتواصل معاهم مازالو ما يخدموش.',
+        'توّا تنجّم تعمل حساب، تستعمل أدوات المريض (جدول الدواء، قائمة الموعد، النصائح) وتطبع دفتر صحة العايلة. البحث على المهنيين قاعد يتحلّ شوية بشوية: يورّي كان المهنيين اللي ثبّتنا من وثائقهم وقبلو يتنشرو، وينجّم يكون مسكّر في بعض الأوقات. التواصل مع المهني من داخل Afiya مازال ما يخدمش.',
       ] },
       { title: 'شنوّة Afiya ما هيش', body: [
         'Afiya ما هيش خدمة طبية: ما تعطيش تشخيص، ولا دواء، ولا رأي طبي. النصائح والأدوات اللي في الموقع للتنظيم والإعلام كان، وما تعوّضش الطبيب ولا الصيدلي.',
@@ -36,6 +36,7 @@ const copy: Record<Language, LegalCopy> = {
       { title: 'المهنيين والتثبّت منهم', body: [
         'حتى بروفايل مهني ما يتنشر قبل ما نتثبّتو من الوثائق: الشهادة والترخيص للمهنيين المرخّص لهم، والهوية والمراجع للمساعدة في الدار.',
         'المهني مسؤول على صحّة المعلومات والوثائق اللي يعطيها، وعلى احترام القانون وقواعد المهنة متاعو. الوثائق المزوّرة تنجّم توصل لغلق الحساب.',
+        'النشر اختياري: المهني يوافق عليه من «فضائي» وينجّم ينحّيه وقتلي يحبّ. كان بروفايل فيه مشكل، أي واحد عندو حساب ينجّم يبلّغ عليه، وننجّمو ننحّيوه من البحث ونقولو للمهني علاش.',
         'التثبّت معناه إلّي شفنا الوثائق. ما هوش ضمان على جودة الخدمة. المهني يخدم باسمو، وهو المسؤول على الرعاية اللي يقدّمها.',
       ] },
       { title: 'كيفاش تتصرّف على Afiya', body: [
@@ -75,7 +76,7 @@ const copy: Record<Language, LegalCopy> = {
     sections: [
       { title: 'Ce qu’est Afiya', body: [
         'Afiya est une plateforme tunisienne en développement. Son but est d’aider les familles à trouver des professionnels de santé, du paramédical, de la rééducation, de l’accompagnement et de l’aide à domicile.',
-        'Aujourd’hui, vous pouvez créer un compte, utiliser les outils patient (planning des médicaments, liste de rendez-vous, conseils) et imprimer le carnet santé de la famille. La recherche de professionnels et la prise de contact ne fonctionnent pas encore.',
+        'Aujourd’hui, vous pouvez créer un compte, utiliser les outils patient (planning des médicaments, liste de rendez-vous, conseils) et imprimer le carnet santé de la famille. La recherche de professionnels s’ouvre progressivement : elle montre seulement ceux dont nous avons vérifié les documents et qui ont accepté d’être publiés, et peut être fermée par moments. La prise de contact par Afiya ne fonctionne pas encore.',
       ] },
       { title: 'Ce qu’Afiya n’est pas', body: [
         'Afiya n’est pas un service médical : elle ne donne ni diagnostic, ni traitement, ni avis médical. Les conseils et les outils du site servent à s’informer et à s’organiser. Ils ne remplacent pas un médecin ou un pharmacien.',
@@ -97,6 +98,7 @@ const copy: Record<Language, LegalCopy> = {
       { title: 'Les professionnels et leur vérification', body: [
         'Aucun profil professionnel n’est publié avant la vérification de ses documents : diplôme et autorisation d’exercer pour les professions réglementées, identité et références pour l’aide à domicile.',
         'Le professionnel est responsable de l’exactitude des informations et des documents qu’il fournit, et du respect de la loi et des règles de sa profession. De faux documents peuvent entraîner la fermeture du compte.',
+        'La publication est facultative : le professionnel l’accepte dans « Mon espace » et peut la retirer à tout moment. Toute personne qui a un compte peut signaler un profil. Nous pouvons alors le retirer de la recherche, en indiquant le motif au professionnel.',
         'La vérification signifie que nous avons examiné les documents. Elle ne garantit pas la qualité du service. Le professionnel exerce en son nom et reste responsable des soins qu’il propose.',
       ] },
       { title: 'Les règles de conduite', body: [

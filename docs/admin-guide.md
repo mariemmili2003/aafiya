@@ -1,10 +1,10 @@
-# Admin guide: verifying professionals
+# Admin guide: professionals and search
 
 You need an admin account: see "Admin accounts" in the [README](../README.md). After you get the role, sign out and sign in again.
 
 ## Review a request
 
-1. Open **Mon espace → Vérifier les professionnels** (or go to `/admin`). Requests are listed oldest first.
+1. Open **Mon espace → Espace administrateur** (or go to `/admin`). Requests are listed oldest first.
 2. Open every document. Each one opens in a new tab.
 3. Check that:
    - the name on each document is the name on the account;
@@ -32,4 +32,22 @@ Do not ask for a criminal record: Tunisian law 2004-63 (article 13) forbids proc
 - Do not download, copy or forward documents.
 - You cannot decide about your own account.
 - If the page says the documents were not deleted, remove the folder it names in Firebase console → Storage.
-- To withdraw a verification, change `professional.verificationStatus` to `rejected` in Firestore (`users/{uid}`) and add a `professional.rejectionReason`. This is not logged, so tell the team.
+- To withdraw a verification, first remove the profile from the search (see below). Changing Firestore by hand does not remove it. Then change `professional.verificationStatus` to `rejected` in Firestore (`users/{uid}`) and add a `professional.rejectionReason`. This is not logged, so tell the team.
+
+## Open or close the search
+
+At the bottom of `/admin`, **Recherche publique** opens or closes the search and every profile page. It applies at once, without a deploy. It is closed at first.
+
+Before you open it for the first time, check in Firebase console → Firestore → Indexes that every index is *Enabled*. Otherwise searches fail.
+
+A professional appears in the search only if they are verified **and** ticked the publication box in Mon espace. They can edit their presentation, area and numbers after that without a new review.
+
+## Handle a report
+
+Anyone with an account can report a published profile. Reports are listed in `/admin`, oldest first.
+
+- **Classer sans suite:** closes the report. The profile stays online.
+- **Retirer le profil:** removes the profile from the search at once and closes all its reports. The professional sees your reason in Mon espace and cannot publish again. Do not say who reported them.
+- **Remettre en ligne:** undoes a removal. Removed profiles are listed under the reports.
+
+To remove a profile nobody reported, open its page, report it yourself, then remove it. Removals are saved in `auditLog`.

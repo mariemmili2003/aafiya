@@ -53,7 +53,8 @@ Starts the Auth, Firestore and Storage emulators on the offline `demo-afiya` pro
 
 - `functions/test/api.test.ts`: every API route, including rejected tokens of deleted, disabled or revoked accounts.
 - `functions/test/verification.test.ts`: professional profiles, document submission and admin decisions.
-- `functions/test/rules.test.ts`: Firestore security rules (who can read and write `users/{uid}`).
+- `functions/test/search.test.ts`: publication consent, search, profile pages, reports and the search setting.
+- `functions/test/rules.test.ts`: Firestore security rules (`users/{uid}` and `providers/{uid}`).
 - `functions/test/storage-rules.test.ts`: Storage rules for verification documents.
 
 They also run on every pull request and before every production deploy.
@@ -69,9 +70,9 @@ Email sign-ups get a verification email from Firebase; Mon espace shows a banner
 | Route | Auth | Does |
 |---|---|---|
 | `GET /api/health` | none | `{ "status": "ok" }` |
-| `GET /api/me` | `Authorization: Bearer <Firebase ID token>` | Returns the caller (incl. `admin` and `emailVerified`, both `true/false`) and creates `users/{uid}` in Firestore on first call |
+| `GET /api/me` | `Authorization: Bearer <Firebase ID token>` | Returns the caller (incl. `admin`, `emailVerified` and `searchEnabled`, all `true/false`) and creates `users/{uid}` in Firestore on first call |
 | `PATCH /api/me` | ID token | Edits `displayName` and/or `governorate` (must be in the catalog; professionals cannot clear it) |
-| `DELETE /api/me` | ID token from a sign-in in the last 5 minutes | Deletes the caller's files, `users/{uid}` and Auth user. Cannot be undone |
+| `DELETE /api/me` | ID token from a sign-in in the last 5 minutes | Deletes the caller's files, public listing, reports, `users/{uid}` and Auth user. Cannot be undone |
 | `POST /api/profile` | ID token | Saves `accountType` (`patient` or `professional`, cannot be changed later), `displayName`, `governorate`; professionals also send `specialty` (0-5) and `subSpecialty` and start as `verificationStatus: pending` |
 | `PUT /api/professional/profile` | ID token of a professional | Saves `bio`, `languages`, `area` and optional public `phone` and `whatsapp` (Tunisian numbers) |
 | `GET /api/professional/verification` | ID token of a professional | Status, refusal reason and uploaded documents |
@@ -80,6 +81,14 @@ Email sign-ups get a verification email from Firebase; Mon espace shows a banner
 | `GET /api/admin/verifications` | ID token with the `admin` claim | Requests waiting for a decision |
 | `GET /api/admin/verifications/:uid/documents/:name` | ID token with the `admin` claim | One submitted document |
 | `POST /api/admin/verifications/:uid` | ID token with the `admin` claim | `decision`: `approve` or `reject` (with a `reason`). Logs it in `auditLog` and deletes the documents |
+| `GET /api/providers?service=&reeducation=&governorate=&cursor=` | none | Search, 12 per page. `service` (0-5) is required; send back `cursor` for the next page. No phone numbers. `enabled: false` while the search is off |
+| `GET /api/providers/:uid` | none | One published profile, or `404` |
+| `PUT /api/professional/listing` | ID token of a professional | `consent`: `true` to be listed once verified, `false` to be removed at once |
+| `POST /api/reports` | ID token | Reports a published profile: `providerId`, `reason`, optional `details`. One open report per person and profile, 5 a day |
+| `GET /api/admin/reports` | ID token with the `admin` claim | Open reports and unpublished profiles |
+| `POST /api/admin/reports/:id/dismiss` | ID token with the `admin` claim | Closes a report without changing the profile |
+| `POST /api/admin/providers/:uid` | ID token with the `admin` claim | `action`: `unpublish` (with a `reason`) or `republish`. Logs it in `auditLog` |
+| `GET`, `PUT /api/admin/settings` | ID token with the `admin` claim | Reads or changes `search` (`true/false`) |
 | `GET /api/admin/users` | ID token with the `admin` claim | Lists the 50 newest user profiles |
 
 From the web app: `apiFetch('/me')` attaches the token automatically. Tokens are checked for revocation, so deleted, disabled or signed-out-everywhere accounts get `401` at once.
@@ -88,9 +97,16 @@ From the web app: `apiFetch('/me')` attaches the token automatically. Tokens are
 
 `professional.verificationStatus` goes `pending` → `submitted` → `verified` or `rejected` (then `submitted` again). Name and specialty are locked while `submitted` and once `verified`. The documents each service needs are in `requiredDocuments`, in both `functions/src/catalog.ts` and `apps/web/src/lib/catalog.ts` (a test checks they match). How to review requests: [docs/admin-guide.md](docs/admin-guide.md).
 
+## Search
+
+- **Listing:** `providers/{uid}` holds a copy of a professional's public fields. It exists only while they are verified, agreed to be listed and were not unpublished by an admin (`functions/src/listing.ts`). Any new code that changes `users/{uid}` for a professional must call `syncListing`.
+- **On/off:** the search and the `/pro/:id` pages are **off until an admin turns them on** in `/admin`. The setting is `settings/public.search` in Firestore and applies at once.
+- **Indexes:** the search needs the indexes in `firestore.indexes.json`. A deploy creates them, which can take a few minutes. Wait until they are all *Enabled* in Firebase console → Firestore → Indexes before turning the search on. The emulator works without them, so a missing index only shows in production.
+- **Search engines:** `/pro/` is disallowed in `robots.txt` and marked `noindex` (in the page and in `firebase.json`). Change all three to allow indexing.
+
 ## Security rules (starting point)
 
-- **Firestore:** users may read only their own `users/{uid}`; admins can read every profile. Nobody writes from the browser: all writes go through the API. Everything else is denied.
+- **Firestore:** users may read only their own `users/{uid}`; admins can read every profile. Anyone can read a `providers/{uid}` whose `published` is `true`. Nobody writes from the browser: all writes go through the API. Everything else is denied.
 - **Storage:** `users/{uid}/**` is private to that user (images/PDF, < 10 MB), admins can read it; `verification/{uid}/{kind}-{1..3}` holds verification documents (PDF, JPEG or PNG, < 10 MB): the owner can add but not replace or delete, only the owner and admins can read; `public/**` is world-readable and only admins can upload (< 25 MB); everything else is denied.
 
 Add rules alongside new collections/paths — the default is deny.

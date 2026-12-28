@@ -7,7 +7,7 @@ import type { ProfessionalProfile, Profile } from './account-page';
 
 const copy = {
   ar: {
-    title: 'بروفايلي المهني', intro: 'المعلومات هذي باش يشوفوها العايلات كي يتنشر بروفايلك. توّا ما هي منشورة لحتى حدّ.',
+    title: 'بروفايلي المهني', intro: 'المعلومات هذي يشوفوها العايلات كان إذا توافق على النشر لوطة، ومن بعد ما نتثبّتو من الوثائق متاعك.',
     bio: 'قدّم روحك', bioHint: 'خبرتك، شنوّة تعمل، ومع شكون تخدم. ما تكتبش معلومات على مرضى.',
     languages: 'اللغات اللي تحكيها', area: 'المنطقة ولا العنوان', areaHint: 'مثلا: سهلول، سوسة، ولا المناطق اللي تتنقّل ليها.',
     phone: 'تليفون للعموم', whatsapp: 'واتساب للعموم', optional: '(اختياري)', phoneHint: 'أكتبو كان إذا تقبل العايلات يشوفوه.',
@@ -19,7 +19,7 @@ const copy = {
     } as Record<string, string>,
   },
   fr: {
-    title: 'Mon profil professionnel', intro: 'Les familles verront ces informations quand votre profil sera publié. Pour l’instant, elles ne sont visibles par personne.',
+    title: 'Mon profil professionnel', intro: 'Les familles voient ces informations seulement si vous acceptez la publication ci-dessous, et une fois vos documents vérifiés.',
     bio: 'Présentation', bioHint: 'Votre expérience, ce que vous proposez et à qui. N’écrivez rien sur vos patients.',
     languages: 'Langues parlées', area: 'Zone ou adresse', areaHint: 'Par exemple : Sahloul, Sousse, ou les zones où vous vous déplacez.',
     phone: 'Téléphone public', whatsapp: 'WhatsApp public', optional: '(facultatif)', phoneHint: 'Seulement si vous acceptez que les familles le voient.',

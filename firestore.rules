@@ -25,6 +25,13 @@ service cloud.firestore {
       allow create, update, delete: if false;
     }
 
+    // Public listing of verified professionals who agreed to it. Written only by
+    // the API (functions/src/listing.ts).
+    match /providers/{uid} {
+      allow read: if resource.data.published == true;
+      allow write: if false;
+    }
+
     // Everything else is denied until a rule is added for it.
     match /{document=**} {
       allow read, write: if false;

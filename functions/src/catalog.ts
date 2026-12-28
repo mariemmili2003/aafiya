@@ -29,3 +29,12 @@ export const requiredDocuments: readonly (readonly string[])[] = [
   HOME_HELP, // Accompagnement
   HOME_HELP, // Aide personnelle
 ];
+
+/** Index of "Rééducation": the only service with types. Same as in the web catalog. */
+export const REEDUCATION = 3;
+
+/** Types of rééducation families can filter by. Same ids as `reeducationTypes` in the web catalog. */
+export const reeducationTypeIds: readonly string[] = [
+  'fonctionnelle', 'orthophonie', 'ergotherapie', 'psychomotricite', 'orthoptie', 'neurologique',
+  'respiratoire', 'cardiaque', 'perineale', 'post-operatoire', 'pediatrique',
+];

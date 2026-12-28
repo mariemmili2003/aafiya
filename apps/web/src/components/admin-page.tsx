@@ -4,11 +4,12 @@ import { ArrowLeft, ArrowRight, ExternalLink } from 'lucide-react';
 import { ApiError, apiFetch, apiFetchFile } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { type Language, documentLabel, governorates, reeducationTypes, services } from '../lib/catalog';
+import { AdminModeration } from './admin-moderation';
 import './account-page.css';
 
 const copy = {
   ar: {
-    kicker: 'فضاء المسؤولين', title: 'التثبّت من المهنيين', back: 'رجوع لفضائي', loading: 'لحظة…', signedOut: 'لازمك تدخل بحساب مسؤول.', login: 'دخول',
+    title: 'فضاء المسؤولين', verifications: 'التثبّت من المهنيين', back: 'رجوع لفضائي', loading: 'لحظة…', signedOut: 'لازمك تدخل بحساب مسؤول.', login: 'دخول',
     forbidden: 'الصفحة هذي للمسؤولين كان. كان عطاوك الصفة توّا، اخرج وعاود ادخل.', loadError: 'ما نجّمناش نجيبو الطلبات. حلّ الصفحة من جديد.',
     empty: 'ما فمّا حتى طلب يستنّى.', email: 'الإيميل', specialty: 'الاختصاص', governorate: 'الولاية', sent: 'تبعث في', documents: 'الوثائق',
     approve: 'اقبل', reject: 'ارفض', cancel: 'بطّل', reason: 'سبب الرفض (باش يشوفو المهني)', reasonRequired: 'أكتب السبب.',
@@ -17,7 +18,7 @@ const copy = {
     approved: 'تقبل:', rejected: 'ترفض:', notDeleted: 'القرار تسجّل، أما الوثائق ما تفسخوش. نحّيهم من Firebase Storage، في الدوسي:',
   },
   fr: {
-    kicker: 'Espace administrateur', title: 'Vérification des professionnels', back: 'Retour à Mon espace', loading: 'Un instant…', signedOut: 'Connectez-vous avec un compte administrateur.', login: 'Se connecter',
+    title: 'Espace administrateur', verifications: 'Vérification des professionnels', back: 'Retour à Mon espace', loading: 'Un instant…', signedOut: 'Connectez-vous avec un compte administrateur.', login: 'Se connecter',
     forbidden: 'Cette page est réservée aux administrateurs. Si vous venez de recevoir ce rôle, déconnectez-vous puis reconnectez-vous.', loadError: 'Impossible de charger les demandes. Rechargez la page.',
     empty: 'Aucune demande en attente.', email: 'E-mail', specialty: 'Spécialité', governorate: 'Gouvernorat', sent: 'Envoyée le', documents: 'Documents',
     approve: 'Approuver', reject: 'Refuser', cancel: 'Annuler', reason: 'Motif du refus (le professionnel le verra)', reasonRequired: 'Écrivez le motif.',
@@ -65,12 +66,10 @@ export function AdminPage({ language, onLogin, onBack }: Props) {
   return (
     <div className="container account-page" data-testid="admin-page">
       <header className="account-head">
-        <div>
-          <span className="section-kicker">{t.kicker}</span>
-          <h1 className="display-title">{t.title}</h1>
-        </div>
+        <h1 className="display-title">{t.title}</h1>
         <button type="button" className="btn btn-quiet" onClick={onBack}><Back aria-hidden="true" />{t.back}</button>
       </header>
+      {!failure && <h2 className="admin-section">{t.verifications}</h2>}
       {done && <p className="admin-done" role="status">{done.decision === 'approve' ? t.approved : t.rejected} <bdi>{done.name}</bdi></p>}
       {done?.leftover && <p className="account-warning" role="alert">{t.notDeleted} <bdi dir="ltr">verification/{done.leftover}</bdi></p>}
       {failure ? <p className="account-warning" role="alert">{t[failure]}</p>
@@ -82,6 +81,7 @@ export function AdminPage({ language, onLogin, onBack }: Props) {
             setRequests(current => current?.filter(other => other.uid !== request.uid) ?? null);
           }} />
         ))}
+      {requests && !failure && <AdminModeration language={language} />}
     </div>
   );
 }
@@ -134,7 +134,7 @@ function RequestCard({ language, request, onDecided }: CardProps) {
 
   return (
     <section className="account-card admin-request" data-testid={`request-${request.uid}`}>
-      <h2><bdi>{request.displayName}</bdi></h2>
+      <h3><bdi>{request.displayName}</bdi></h3>
       <dl className="account-details">
         <dt>{t.specialty}</dt><dd>{services[language][request.specialty]}{subName ? ` — ${subName}` : ''}</dd>
         <dt>{t.governorate}</dt><dd>{governorates.find(g => g.id === request.governorate)?.[language]}</dd>
