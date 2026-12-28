@@ -32,6 +32,19 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Requests from a patient to a professional: only these two can read them, and the
+    // professional only while verified and not removed by an admin. Written only by the
+    // API (functions/src/contact-requests.ts).
+    match /contactRequests/{id} {
+      function isActiveProfessional() {
+        let professional = get(/databases/$(database)/documents/users/$(request.auth.uid)).data.professional;
+        return professional.verificationStatus == 'verified' && professional.get('unpublished', false) != true;
+      }
+      allow read: if signedIn() && (resource.data.patientUid == request.auth.uid
+        || (resource.data.providerUid == request.auth.uid && isActiveProfessional()));
+      allow write: if false;
+    }
+
     // Everything else is denied until a rule is added for it.
     match /{document=**} {
       allow read, write: if false;

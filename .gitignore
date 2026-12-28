@@ -54,6 +54,7 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+.secret.local
 
 # Firebase
 .firebase/

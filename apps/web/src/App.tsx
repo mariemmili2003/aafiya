@@ -49,7 +49,7 @@ const copy = {
     steps: [
       ['اعمل حسابك المجاني', 'كمريض ولا عايلة، ولا كمهني صحّة.'],
       ['قول شنوّة تحتاج', 'اختار الخدمة والولاية.'],
-      ['تواصل مع المهني', 'أوّل ما يتسجّلو المهنيين في ولايتك، تنجّم تتصل بيهم مباشرة.'],
+      ['تواصل مع المهني', 'أوّل ما يتسجّلو المهنيين في ولايتك، ابعثلهم طلب من البروفايل متاعهم.'],
     ],
     gift: 'هدية مجانية', organizerTitle: 'دفتر صحة العايلة',
     organizerSubtitle: 'مواعيد، أدوية، تحاليل وأرقام مهمّة: الكل في دفتر واحد.',
@@ -94,7 +94,7 @@ const copy = {
     steps: [
       ['Créez votre compte gratuit', 'En tant que patient ou famille, ou en tant que professionnel de santé.'],
       ['Précisez votre besoin', 'Choisissez le service et le gouvernorat.'],
-      ['Contactez le professionnel', 'Dès que des professionnels sont répertoriés dans votre gouvernorat, contactez-les directement.'],
+      ['Contactez le professionnel', 'Dès que des professionnels sont répertoriés dans votre gouvernorat, envoyez-leur une demande depuis leur profil.'],
     ],
     gift: 'Cadeau gratuit', organizerTitle: 'Le carnet santé de la famille',
     organizerSubtitle: 'Rendez-vous, médicaments, analyses et numéros utiles : tout dans un seul carnet.',
@@ -552,7 +552,7 @@ function App() {
         {route === 'privacy' && <PrivacyPolicy language={language} onNavigateHome={() => navigate('/')} />}
         {route === 'terms' && <TermsOfUse language={language} onNavigateHome={() => navigate('/')} />}
         {route === 'account' && <AccountPage key={accountKey} language={language} onLogin={() => openAuth('login')} onSignedOut={() => navigate('/')} onDeleted={() => { navigate('/'); setInfo('deleted'); }} onCompleteProfile={() => openAuth('complete')} onOpenAdmin={() => navigate('/admin')} onSearch={() => navigate('/#hero-search')} />}
-        {route === 'provider' && <ProviderPage key={pathname} language={language} id={providerId} onBack={() => navigate(search.providers.length ? '/#resultats' : '/')} onLogin={() => openAuth('login')} />}
+        {route === 'provider' && <ProviderPage key={pathname} language={language} id={providerId} onBack={() => navigate(search.providers.length ? '/#resultats' : '/')} onOpenSpace={() => navigate('/espace')} onLogin={() => openAuth('login')} />}
         {route === 'admin' && <AdminPage key={accountKey} language={language} onLogin={() => openAuth('login')} onBack={() => navigate('/espace')} />}
       </main>}
 

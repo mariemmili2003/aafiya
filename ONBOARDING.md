@@ -61,7 +61,7 @@ Rules we keep everywhere:
    - #13 privacy policy (it must say: data hosted in the **European Union**).
 2. **Phase 3 — Professional verification** (#14–#17).
 3. **Phase 4 — Real search** (#18–#22).
-4. **Phase 5 — Contact requests** (#23–#26). Emails for requests (#25) reuse the `mail` collection.
+4. **Phase 5 — Contact requests** (#23–#26). Emails for requests (#25) reuse the `mail` collection, sent by our own function: see "Emails" in the [README](README.md) to turn them on.
 
 Each issue has a "Done when" checklist. Issues labelled `decision-needed` (#11, #14, #25) wait for a team decision.
 

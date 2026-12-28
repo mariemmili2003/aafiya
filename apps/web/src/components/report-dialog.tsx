@@ -11,7 +11,7 @@ const copy = {
     title: 'بلّغ على البروفايل هذا', text: 'التبليغ يشوفو فريق Afiya كان. المهني ما يعرفش شكون بعثو.', reason: 'شنوّة المشكل؟', choose: 'اختار…',
     details: 'التفاصيل', optional: '(اختياري)', hint: 'ما تكتبش معلومات على صحّتك ولا على صحّة حدّ آخر.', send: 'ابعث', cancel: 'بطّل', close: 'سكّر',
     errors: {
-      reason: 'اختار المشكل.', already_reported: 'بلّغت على البروفايل هذا من قبل، ومازلنا نشوفو فيه.', too_many_reports: 'بعثت برشا تبليغات اليوم. عاود غدوة.',
+      reason: 'اختار المشكل.', already_reported: 'بلّغت على البروفايل هذا من قبل، ومازلنا نشوفو فيه.', too_many_reports: 'بعثت برشا تبليغات اليوم. عاود غدوة.', too_many_requests: 'برشا محاولات. عاود غدوة.',
       not_found: 'البروفايل هذا ما عادش منشور.', generic: 'التبليغ ما تبعثش. عاود جرّب.',
     } as Record<string, string>,
   },
@@ -19,7 +19,7 @@ const copy = {
     title: 'Signaler ce profil', text: 'Seule l’équipe d’Afiya voit votre signalement. Le professionnel ne saura pas qui l’a envoyé.', reason: 'Quel est le problème ?', choose: 'Choisir…',
     details: 'Détails', optional: '(facultatif)', hint: 'N’écrivez rien sur votre santé ni sur celle d’une autre personne.', send: 'Envoyer', cancel: 'Annuler', close: 'Fermer',
     errors: {
-      reason: 'Choisissez le problème.', already_reported: 'Vous avez déjà signalé ce profil. Nous sommes en train de l’examiner.', too_many_reports: 'Vous avez envoyé trop de signalements aujourd’hui. Réessayez demain.',
+      reason: 'Choisissez le problème.', already_reported: 'Vous avez déjà signalé ce profil. Nous sommes en train de l’examiner.', too_many_reports: 'Vous avez envoyé trop de signalements aujourd’hui. Réessayez demain.', too_many_requests: 'Trop de tentatives. Réessayez demain.',
       not_found: 'Ce profil n’est plus publié.', generic: 'Le signalement n’a pas été envoyé. Réessayez.',
     } as Record<string, string>,
   },
