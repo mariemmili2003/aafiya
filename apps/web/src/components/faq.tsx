@@ -9,7 +9,7 @@ const copy = {
     title: 'عندك سؤال؟ هاو الأجوبة.',
     items: [
       ['شنوّة Afiya؟', 'منصّة تونسية تعاونك تلقى مهنيين في الصحة، إعادة التأهيل والمرافقة قريب منك. مازالت في طور التطوير.'],
-      ['Afiya بفلوس؟', 'لا. الحساب مجاني للمرضى والعايلات وللمهنيين.'],
+      ['Afiya بفلوس؟', 'الحساب مجاني للناس الكل، والمرضى والعايلات ما يخلّصو شي. ظهور المهنيين في البحث ينجّم يكون باشتراك: السوم يظهر في «فضائي» قبل ما يخلّصو.'],
       ['المهنيين متحقّق منهم؟', 'حتى بروفايل ما يتنشر قبل ما نتثبّتو من الوثائق: الشهادة والترخيص للمهنيين المرخّص لهم، والهوية والمراجع للمساعدة في الدار.'],
       ['نجّم نحجز موعد؟', 'مازال لا، أما تنجّم تبعث طلب للمهني من البروفايل متاعو: كان يقبل، يكلّمك هو. وكي ينشر نومرو، تنجّم تتّصل بيه مباشرة. والإعلام كي يتوفّرو مهنيين في ولايتك جاي قريب.'],
       ['شنوّة تعملو بمعطياتي؟', 'نستعملو المعلومات متاع حسابك كان باش نخدمو الخدمة، وما نبيعوهاش. تنجّم تفسخ حسابك وقتلي تحبّ من «فضائي». التفاصيل في سياسة الخصوصية.'],
@@ -21,7 +21,7 @@ const copy = {
     title: 'Une question ? Voici nos réponses.',
     items: [
       ['Qu’est-ce qu’Afiya ?', 'Une plateforme tunisienne pour trouver des professionnels de santé, de rééducation et d’accompagnement près de chez vous. Elle est en cours de développement.'],
-      ['Afiya est-elle payante ?', 'Non. Le compte est gratuit pour les patients, les familles et les professionnels.'],
+      ['Afiya est-elle payante ?', 'Le compte est gratuit pour tous, et les patients et les familles ne paient rien. Pour les professionnels, apparaître dans la recherche peut nécessiter un abonnement : son prix est affiché dans « Mon espace » avant tout paiement.'],
       ['Les professionnels sont-ils vérifiés ?', 'Aucun profil n’est publié avant vérification : diplôme et autorisation d’exercer pour les professions réglementées, identité et références pour l’aide à domicile.'],
       ['Puis-je prendre rendez-vous ?', 'Pas encore, mais vous pouvez envoyer une demande à un professionnel depuis son profil : s’il accepte, il vous appelle. Quand il publie son numéro, vous pouvez aussi le contacter directement. Les alertes par gouvernorat arrivent bientôt.'],
       ['Que faites-vous de mes données ?', 'Les informations de votre compte servent uniquement à faire fonctionner le service et ne sont jamais vendues. Vous pouvez supprimer votre compte à tout moment depuis « Mon espace ». Détails dans la politique de confidentialité.'],

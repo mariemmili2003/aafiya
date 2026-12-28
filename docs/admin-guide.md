@@ -59,3 +59,12 @@ A patient with a confirmed email can send a request to a listed professional fro
 - Admins do not see requests in `/admin`. They are private between the two people. Do not read them in Firebase unless someone asks for help with one.
 - Closing the search also stops new requests. Existing ones stay in Mon espace.
 - A professional gets request emails only if they confirmed their own address, and only once emails are turned on (README, "Emails"). Otherwise they have to look in Mon espace.
+
+## The professionals' subscription
+
+At the bottom of `/admin`, **Abonnement des professionnels** sets the prices and turns the subscription on or off. It is off at first, and publication is then free.
+
+- **When you turn it on:** professionals already listed keep 30 free days. The others must pay before they appear.
+- **When you turn it off:** every verified professional who agreed to be listed appears again.
+- **New prices** only apply to the next payments.
+- **Refunds** are made in the Flouci dashboard, not here.

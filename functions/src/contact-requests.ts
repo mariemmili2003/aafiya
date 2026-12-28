@@ -3,7 +3,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { type DocumentData, FieldValue, type Timestamp, getFirestore } from 'firebase-admin/firestore';
 
 import { rateLimit } from './limits.js';
-import { isSearchEnabled, providers } from './listing.js';
+import { expireSubscriptions, isSearchEnabled, providers } from './listing.js';
 import { queueMail } from './mail.js';
 import { type AuthedRequest, phoneNumber, requireAuth, text } from './request.js';
 
@@ -59,6 +59,7 @@ export function contactRequestRoutes() {
     }
     const providerEmail = await confirmedEmail(providerUid);
     const searchEnabled = await isSearchEnabled();
+    await expireSubscriptions();
 
     const refusal = await getFirestore().runTransaction(async transaction => {
       const [patient, provider, pending] = await Promise.all([

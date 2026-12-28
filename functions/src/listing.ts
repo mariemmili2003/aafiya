@@ -1,5 +1,5 @@
 import express from 'express';
-import { type DocumentData, FieldPath, FieldValue, type Transaction, getFirestore } from 'firebase-admin/firestore';
+import { type DocumentData, FieldPath, FieldValue, Timestamp, type Transaction, getFirestore } from 'firebase-admin/firestore';
 
 import { REEDUCATION, isGovernorate, reeducationTypeIds, requiredDocuments } from './catalog.js';
 import { type AuthedRequest, requireAdmin, requireAuth } from './request.js';
@@ -7,8 +7,8 @@ import { type AuthedRequest, requireAdmin, requireAuth } from './request.js';
 /**
  * Public listing of professionals (issues #18, #19, #21). providers/{uid} is a
  * copy of the public fields of users/{uid}. It exists only while the
- * professional is verified, agreed to be listed and was not unpublished by an
- * admin, so everything that changes one of these must update it.
+ * professional is verified, agreed to be listed, was not unpublished by an
+ * admin and, when the subscription is on, has paid (payments.ts), so everything that changes one of these must update it.
  */
 const PAGE_SIZE = 12;
 
@@ -16,11 +16,17 @@ const users = () => getFirestore().collection('users');
 export const providers = () => getFirestore().collection('providers');
 const settings = () => getFirestore().collection('settings').doc('public');
 
+export const paymentSettings = () => getFirestore().collection('settings').doc('payments');
+/** Must be read before the transaction writes anything. */
+export const isPaymentRequired = async (transaction: Transaction) => (await transaction.get(paymentSettings())).data()?.required === true;
+
 /** What families can see, or null when the profile must not be public. */
-function listingOf(profile: DocumentData | undefined) {
+function listingOf(profile: DocumentData | undefined, paymentRequired: boolean) {
   const professional = profile?.professional;
   if (professional?.verificationStatus !== 'verified' || professional.listingConsent !== true
     || professional.unpublished === true || !professional.bio) return null;
+  const paidUntil = (professional.paidUntil as Timestamp | undefined)?.toMillis() ?? 0;
+  if (paymentRequired && paidUntil <= Date.now()) return null;
   return {
     published: true,
     displayName: profile!.displayName as string,
@@ -38,16 +44,33 @@ function listingOf(profile: DocumentData | undefined) {
 }
 
 /** Publishes, updates or removes the listing, for a profile read in the same transaction. */
-export function writeListing(transaction: Transaction, uid: string, profile: DocumentData | undefined) {
-  const listing = listingOf(profile);
+export function writeListing(transaction: Transaction, uid: string, profile: DocumentData | undefined, paymentRequired: boolean) {
+  const listing = listingOf(profile, paymentRequired);
   if (listing) transaction.set(providers().doc(uid), listing);
   else transaction.delete(providers().doc(uid));
 }
 
 /** Brings the listing up to date after users/{uid} was changed or deleted. */
 export const syncListing = (uid: string) => getFirestore().runTransaction(async transaction => {
-  writeListing(transaction, uid, (await transaction.get(users().doc(uid))).data());
+  const profile = (await transaction.get(users().doc(uid))).data();
+  writeListing(transaction, uid, profile, await isPaymentRequired(transaction));
 });
+
+/**
+ * Removes the listings whose subscription ended. Called before every public read instead of on a
+ * schedule: each end date is handled once, and the query then finds nothing.
+ */
+export async function expireSubscriptions() {
+  const { docs } = await users().where('professional.paidUntil', '<=', Timestamp.now()).limit(100).get();
+  await Promise.all(docs.map(({ ref }) => getFirestore().runTransaction(async transaction => {
+    const profile = (await transaction.get(ref)).data();
+    const required = await isPaymentRequired(transaction);
+    // Renewed or deleted in the meantime.
+    if (!(profile?.professional?.paidUntil?.toMillis() <= Date.now())) return;
+    transaction.update(ref, { 'professional.paidUntil': FieldValue.delete() });
+    writeListing(transaction, ref.id, { ...profile, professional: { ...profile!.professional, paidUntil: undefined } }, required);
+  })));
+}
 
 /** Off until an admin turns it on, so the search cannot open before its indexes are ready. */
 export const isSearchEnabled = async () => (await settings().get()).data()?.search === true;
@@ -86,6 +109,7 @@ export function listingRoutes() {
       return;
     }
 
+    await expireSubscriptions();
     // Each combination of filters has its index in firestore.indexes.json (a test checks it).
     let query = providers().where('published', '==', true).where('specialty', '==', specialty);
     if (reeducation) query = query.where('subSpecialty', '==', reeducation);
@@ -109,6 +133,7 @@ export function listingRoutes() {
 
   router.get('/providers/:uid', async (req, res) => {
     const { uid } = req.params;
+    await expireSubscriptions();
     const listing = !uid.includes('/') && await isSearchEnabled() ? (await providers().doc(uid).get()).data() : undefined;
     if (listing?.published !== true) {
       res.status(404).json({ error: 'not_found' });
@@ -132,11 +157,12 @@ export function listingRoutes() {
       if (profile?.accountType !== 'professional') return { status: 403, error: 'professional_only' };
       // They must have seen what they agree to publish.
       if (consent && !profile.professional.bio) return { status: 409, error: 'profile_incomplete' };
+      const paymentRequired = await isPaymentRequired(transaction);
       transaction.update(ref, {
         'professional.listingConsent': consent,
         'professional.listingConsentAt': FieldValue.serverTimestamp(),
       });
-      writeListing(transaction, uid, { ...profile, professional: { ...profile.professional, listingConsent: consent } });
+      writeListing(transaction, uid, { ...profile, professional: { ...profile.professional, listingConsent: consent } }, paymentRequired);
       return null;
     });
     if (refusal) {

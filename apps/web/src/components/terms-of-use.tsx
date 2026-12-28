@@ -29,7 +29,7 @@ const copy: Record<Language, LegalCopy> = {
         </ul>,
       ] },
       { title: 'حسابك', body: [
-        'الحساب مجاني للمرضى والعايلات وللمهنيين.',
+        'الحساب مجاني للناس الكل، والمرضى والعايلات ما يخلّصو شي.',
         'نطلبو منك تعطي معلومات صحيحة، تستعمل إيميل متاعك، وما تعطي كلمة السر لحتى حدّ.',
         'تختار مرّة وحدة إذا إنتي مريض / عايلة ولا مهني. تنجّم تفسخ حسابك وقتلي تحبّ من «فضائي».',
       ] },
@@ -37,6 +37,7 @@ const copy: Record<Language, LegalCopy> = {
         'حتى بروفايل مهني ما يتنشر قبل ما نتثبّتو من الوثائق: الشهادة والترخيص للمهنيين المرخّص لهم، والهوية والمراجع للمساعدة في الدار.',
         'المهني مسؤول على صحّة المعلومات والوثائق اللي يعطيها، وعلى احترام القانون وقواعد المهنة متاعو. الوثائق المزوّرة تنجّم توصل لغلق الحساب.',
         'النشر اختياري: المهني يوافق عليه من «فضائي» وينجّم ينحّيه وقتلي يحبّ. كان بروفايل فيه مشكل، أي واحد عندو حساب ينجّم يبلّغ عليه، وننجّمو ننحّيوه من البحث ونقولو للمهني علاش.',
+        'ظهور البروفايل في البحث ينجّم يكون باشتراك بالشهر ولا بالعام. السوم يظهر في «فضائي» قبل الخلاص. ما فمّاش تجديد أوتوماتيكي: كي يوفى الاشتراك، البروفايل يتنحّى من البحث والحساب يقعد. الاشتراك ما يبدّل شي في التثبّت ولا في ترتيب النتائج.',
         'التثبّت معناه إلّي شفنا الوثائق. ما هوش ضمان على جودة الخدمة. المهني يخدم باسمو، وهو المسؤول على الرعاية اللي يقدّمها.',
       ] },
       { title: 'كيفاش تتصرّف على Afiya', body: [
@@ -91,7 +92,7 @@ const copy: Record<Language, LegalCopy> = {
         </ul>,
       ] },
       { title: 'Votre compte', body: [
-        'Le compte est gratuit pour les patients, les familles et les professionnels.',
+        'Le compte est gratuit pour tous, et les patients et les familles ne paient rien.',
         'Nous vous demandons de donner des informations exactes, d’utiliser une adresse e-mail qui vous appartient et de ne communiquer votre mot de passe à personne.',
         'Le choix entre patient / famille et professionnel se fait une seule fois. Vous pouvez supprimer votre compte à tout moment depuis « Mon espace ».',
       ] },
@@ -99,6 +100,7 @@ const copy: Record<Language, LegalCopy> = {
         'Aucun profil professionnel n’est publié avant la vérification de ses documents : diplôme et autorisation d’exercer pour les professions réglementées, identité et références pour l’aide à domicile.',
         'Le professionnel est responsable de l’exactitude des informations et des documents qu’il fournit, et du respect de la loi et des règles de sa profession. De faux documents peuvent entraîner la fermeture du compte.',
         'La publication est facultative : le professionnel l’accepte dans « Mon espace » et peut la retirer à tout moment. Toute personne qui a un compte peut signaler un profil. Nous pouvons alors le retirer de la recherche, en indiquant le motif au professionnel.',
+        'Apparaître dans la recherche peut nécessiter un abonnement d’un mois ou d’un an. Son prix est affiché dans « Mon espace » avant le paiement. Il ne se renouvelle pas automatiquement : à la fin, le profil quitte la recherche et le compte reste ouvert. L’abonnement ne change rien à la vérification ni à l’ordre des résultats.',
         'La vérification signifie que nous avons examiné les documents. Elle ne garantit pas la qualité du service. Le professionnel exerce en son nom et reste responsable des soins qu’il propose.',
       ] },
       { title: 'Les règles de conduite', body: [

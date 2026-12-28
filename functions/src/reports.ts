@@ -2,7 +2,7 @@ import express from 'express';
 import { FieldValue, Timestamp, getFirestore } from 'firebase-admin/firestore';
 
 import { rateLimit } from './limits.js';
-import { providers, writeListing } from './listing.js';
+import { isPaymentRequired, providers, writeListing } from './listing.js';
 import { type AuthedRequest, requireAdmin, requireAuth, text } from './request.js';
 
 /** "Report this profile" and what admins do about it (issue #22). */
@@ -133,9 +133,10 @@ export function reportRoutes() {
 
     const ref = users().doc(uid);
     const changed = await getFirestore().runTransaction(async transaction => {
-      const [snapshot, open] = await Promise.all([
+      const [snapshot, open, paymentRequired] = await Promise.all([
         transaction.get(ref),
         transaction.get(reports().where('providerUid', '==', uid).where('status', '==', 'open')),
+        isPaymentRequired(transaction),
       ]);
       const profile = snapshot.data();
       if (profile?.accountType !== 'professional' || (profile.professional.unpublished === true) === unpublish) return false;
@@ -143,7 +144,7 @@ export function reportRoutes() {
         'professional.unpublished': unpublish ? true : FieldValue.delete(),
         'professional.unpublishedReason': unpublish ? reason : FieldValue.delete(),
       });
-      writeListing(transaction, uid, { ...profile, professional: { ...profile.professional, unpublished: unpublish } });
+      writeListing(transaction, uid, { ...profile, professional: { ...profile.professional, unpublished: unpublish } }, paymentRequired);
       if (unpublish) {
         open.docs.forEach(report => transaction.update(report.ref, { status: 'unpublished', closedAt: FieldValue.serverTimestamp() }));
       }

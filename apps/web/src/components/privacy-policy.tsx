@@ -38,6 +38,7 @@ const copy: Record<Language, LegalCopy> = {
           <li>لفريق Afiya: صفة المسؤول؛</li>
           <li>معلومات تقنية يسجّلها Google باش يخدّم الموقع ويحميه، كيما عنوان IP ونوع المتصفّح.</li>
         </ul>,
+        'للمهنيين، كان تخلّص اشتراك: نسجّلو المبلغ، المدّة، التاريخ، النتيجة والمرجع متاع الخلاص. الخلاص يتعمل عند Flouci، شركة خلاص تونسية: هي اللي تاخذ معلومات الكارطة ولا الحساب متاعك، وإحنا ما نشوفوهمش. ما نبعثولها لا اسمك ولا اختصاصك.',
         'كان تبلّغ على بروفايل، نسجّلو شكون بلّغ، على أنا بروفايل، المشكل، التفاصيل اللي كتبتهم والتاريخ. يشوفهم فريق Afiya كان، والمهني ما نقولولوش شكون بلّغ.',
         'كان تبعث طلب لمهني، نسجّلو شكون بعثو ولشكون، اسمك، ولايتك، نومرو التليفون، الرسالة كان كتبتها، الجواب والتواريخ. ما تكتبش تفاصيل على صحّتك في الرسالة.',
         'باش نحميو Afiya من الاستعمال المفرط، نعدّو الطلبات والتبليغات لكل حساب ولكل عنوان IP. عنوان IP نحفظوه في شكل كود.',
@@ -66,6 +67,7 @@ const copy: Record<Language, LegalCopy> = {
       ] },
       { title: 'قدّاش من وقت', body: [
         'طول ما حسابك موجود. كي تفسخو من «فضائي»، البروفايل، المنشور زادة، والملفات والقرارات عليه والطلبات والتبليغات (اللي بعثتهم واللي جاوك) والحساب يتفسخو في وقتها.',
+        'الخلاصات نخلّيوهم للحسابات حتى بعد ما تفسخ الحساب، أما من غير حتى رابط بيك عندنا.',
         'تنجّم تفسخ طلب بعثتو وقتلي تحبّ من «فضائي»، ويتنحّى عند المهني زادة. كي المهني يرفض الطلب، النومرو والرسالة يتفسخو في وقتها. الإيميلات اللي نبعثوها تتفسخ من عندنا بعد 30 يوم تقريبا، والعدّادات متاع الحماية بعد يومين تقريبا.',
         'وثائق التثبّت تتفسخ كي ناخذو القرار، بالقبول ولا بالرفض. Google تنجّم تخلّي نسخة تترجّع حتى لـ 7 أيام. من بعد نخلّيو كان القرار وسببو، التاريخ، شكون قرّر ونوع الوثائق اللي شفناهم.',
         'النسخ الاحتياطية متاع خدمة الدخول عند Google تنجّم تقعد حتى لـ 180 يوم. وعناوين IP يخلّيهم Google مدّة محدودة: من جمعات لأشهر، حسب الخدمة.',
@@ -119,6 +121,7 @@ const copy: Record<Language, LegalCopy> = {
           <li>pour l’équipe Afiya : le rôle d’administrateur ;</li>
           <li>des données techniques enregistrées par Google pour faire fonctionner et protéger le site, comme l’adresse IP et le type de navigateur.</li>
         </ul>,
+        'Pour les professionnels, si vous payez un abonnement : nous enregistrons le montant, la durée, la date, le résultat et la référence du paiement. Le paiement se fait chez Flouci, une société tunisienne de paiement : c’est elle qui reçoit les informations de votre carte ou de votre compte, et nous ne les voyons pas. Nous ne lui transmettons ni votre nom ni votre spécialité.',
         'Si vous signalez un profil, nous enregistrons qui le signale, le profil concerné, le problème, les détails que vous écrivez et la date. Seule l’équipe d’Afiya y a accès, et nous ne disons pas au professionnel qui l’a signalé.',
         'Si vous envoyez une demande à un professionnel, nous enregistrons qui l’envoie et à qui, votre nom, votre gouvernorat, votre numéro de téléphone, votre message s’il y en a un, la réponse et les dates. N’écrivez pas de détails de santé dans le message.',
         'Pour protéger Afiya des abus, nous comptons les demandes et les signalements par compte et par adresse IP. L’adresse IP est enregistrée sous forme codée.',
@@ -147,6 +150,7 @@ const copy: Record<Language, LegalCopy> = {
       ] },
       { title: 'Combien de temps', body: [
         'Tant que votre compte existe. Quand vous le supprimez depuis « Mon espace », votre profil, y compris sa version publique, vos fichiers, les décisions qui le concernent, les demandes et les signalements (envoyés ou reçus) et votre compte sont effacés immédiatement.',
+        'Nous gardons les paiements pour notre comptabilité même après la suppression du compte, mais sans lien avec vous chez nous.',
         'Vous pouvez supprimer une demande envoyée à tout moment depuis « Mon espace » : elle disparaît aussi chez le professionnel. Quand un professionnel refuse une demande, le numéro et le message sont effacés aussitôt. Nous effaçons les e-mails envoyés après 30 jours environ, et les compteurs de protection après 2 jours environ.',
         'Les documents de vérification sont supprimés dès la décision, qu’elle soit positive ou non. Google peut en garder une copie récupérable pendant 7 jours. Ensuite, nous gardons seulement la décision et son motif, sa date, l’administrateur qui l’a prise et le type de documents examinés.',
         'Les copies de sauvegarde du service de connexion de Google peuvent subsister jusqu’à 180 jours. Google garde les adresses IP pour une durée limitée, de quelques semaines à quelques mois selon le service.',

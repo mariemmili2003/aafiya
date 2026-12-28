@@ -104,3 +104,7 @@
 .account-card .requests-list p { margin:0 0 6px; }
 .requests-list .account-details { margin-top:12px; }
 .request-confirm { margin-top:16px; border-top:1px solid #d9e2d8; padding-top:14px; }
+.account-card .subscription-hint { margin:16px 0 0; }
+.subscription-history { margin-top:18px; color:#4d6b60; font-size:15px; }
+.subscription-history summary { cursor:pointer; font-weight:700; color:#1e594e; min-height:32px; }
+.subscription-history ul { margin:8px 0 0; padding-inline-start:18px; line-height:1.9; }
