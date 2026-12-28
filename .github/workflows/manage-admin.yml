@@ -1,0 +1,71 @@
+name: Manage admin account
+
+# Run manually: Actions → "Manage admin account" → Run workflow.
+# Grants (creating the account if needed) or revokes the `admin` custom claim
+# on a Firebase Auth user in the production project.
+#
+# Anyone with write access can start a workflow_dispatch run, so it runs in the
+# `production` environment: add required reviewers there (Settings →
+# Environments → production) to make every admin change need an approval.
+
+on:
+  workflow_dispatch:
+    inputs:
+      email:
+        description: Email of the account to make (or stop being) an admin
+        required: true
+        type: string
+      action:
+        description: What to do
+        required: true
+        default: grant
+        type: choice
+        options:
+          - grant
+          - revoke
+      send_password_email:
+        description: Email a password-setup link (grant only; needs the VITE_FIREBASE_API_KEY variable and the Email/Password provider)
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: manage-admin
+  cancel-in-progress: false
+
+jobs:
+  manage-admin:
+    # Only run the script as it exists on main, never from an unreviewed branch.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile --filter @afiya/functions
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: ${{ inputs.action == 'grant' && 'Grant' || 'Revoke' }} admin
+        # Inputs are passed as env vars, never interpolated into the shell.
+        env:
+          ADMIN_EMAIL: ${{ inputs.email }}
+          ADMIN_ACTION: ${{ inputs.action }}
+          SEND_PASSWORD_EMAIL: ${{ inputs.send_password_email }}
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          FIREBASE_WEB_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+        run: node functions/scripts/set-admin.mjs

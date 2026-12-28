@@ -1,0 +1,53 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // Set by the "Manage admin account" GitHub Action (functions/scripts/set-admin.mjs).
+    function isAdmin() {
+      return signedIn() && request.auth.token.admin == true;
+    }
+
+    // Each user can read their own profile; admins can read all.
+    // Nobody writes from the browser: profiles are created and changed only by
+    // the API (functions/src/api.ts, Admin SDK, which bypasses these rules), so
+    // fields like accountType or verificationStatus cannot be forged.
+    match /users/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Public listing of verified professionals who agreed to it. Written only by
+    // the API (functions/src/listing.ts).
+    match /providers/{uid} {
+      allow read: if resource.data.published == true;
+      allow write: if false;
+    }
+
+    // Requests from a patient to a professional: only these two can read them, and the
+    // professional only while verified and not removed by an admin. Written only by the
+    // API (functions/src/contact-requests.ts).
+    match /contactRequests/{id} {
+      function isActiveProfessional() {
+        let professional = get(/databases/$(database)/documents/users/$(request.auth.uid)).data.professional;
+        return professional.verificationStatus == 'verified' && professional.get('unpublished', false) != true;
+      }
+      allow read: if signedIn() && (resource.data.patientUid == request.auth.uid
+        || (resource.data.providerUid == request.auth.uid && isActiveProfessional()));
+      allow write: if false;
+    }
+
+    // Everything else is denied until a rule is added for it.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

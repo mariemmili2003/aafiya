@@ -1,0 +1,4 @@
+User-agent: *
+# Profiles of professionals stay out of search engines until the team approves it (issue #21).
+Disallow: /pro/
+Allow: /

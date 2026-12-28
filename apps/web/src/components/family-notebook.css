@@ -1,0 +1,75 @@
+/* Family health notebook: on-screen preview card + printable A4 sheet. */
+.notebook-tool-card { display:grid; grid-template-columns:.9fr 1.1fr; gap:44px; align-items:start; background:#e9efe5; border:1px solid #d4dfd4; padding:44px; }
+.notebook-tool-icon { display:grid; place-items:center; width:46px; height:46px; background:#1e594e; color:#f5f1e6; margin-bottom:20px; border-radius:12px 12px 12px 3px; }
+.notebook-tool-icon svg { width:23px; height:23px; }
+.notebook-tool-intro h3 { color:#173e37; font-size:clamp(26px,3vw,34px); margin:12px 0; }
+.notebook-tool-intro p { color:#60796e; font-size:15px; line-height:1.8; margin:0; }
+[dir="rtl"] .notebook-tool-intro p { font-size:16px; }
+.notebook-tool-panel { background:#faf8f0; padding:30px; box-shadow:0 14px 34px rgba(37,77,62,.09); border-inline-start:4px solid #b87957; }
+.notebook-tool-label { color:#7a8d7e; font-size:13px; font-weight:700; margin:0 0 12px; }
+.notebook-tool-list { list-style:none; margin:0 0 24px; padding:0; display:grid; gap:2px; }
+.notebook-tool-list li { display:flex; align-items:flex-start; gap:10px; padding:9px 0; border-bottom:1px solid #e3e9e0; color:#244e43; font-size:15px; font-weight:600; line-height:1.5; }
+.notebook-tool-list svg { width:17px; height:17px; flex:none; margin-top:3px; color:#b87957; }
+.notebook-tool .btn:focus-visible { outline:3px solid #bf7a55; outline-offset:3px; }
+.notebook-tool-hint { color:#60796e; font-size:13px; line-height:1.7; margin:14px 0 0; }
+
+@media (max-width:900px) {
+  .notebook-tool-card { grid-template-columns:1fr; gap:28px; }
+}
+@media (max-width:720px) {
+  .notebook-tool-card { padding:26px 20px; gap:24px; }
+  .notebook-tool-panel { padding:22px 18px; }
+  .notebook-tool .btn { width:100%; }
+}
+
+/* ---------- Printed sheet ---------- */
+@media print {
+  html.is-printing .notebook-tool { position:static; }
+  .nb-sheet { color:#000; background:#fff; font-family:'Noto Sans Arabic','Manrope',Arial,sans-serif; font-size:11pt; line-height:1.45; text-align:start; }
+  .nb-sheet * { color:#000 !important; background:transparent !important; box-shadow:none !important; }
+  .nb-page { break-before:page; page-break-before:always; }
+  .nb-page:first-child { break-before:auto; page-break-before:auto; }
+
+  .nb-section-head { display:flex; justify-content:space-between; align-items:baseline; gap:12pt; border-bottom:1.5pt solid #000; padding-bottom:5pt; margin-bottom:12pt; }
+  .nb-section-head h4 { font-size:17pt; margin:0; }
+  .nb-brand { font-size:8.5pt; color:#555 !important; }
+
+  .nb-table { width:100%; border-collapse:collapse; table-layout:fixed; }
+  .nb-table thead { display:table-header-group; }
+  .nb-table tr { break-inside:avoid; page-break-inside:avoid; }
+  .nb-table th, .nb-table td { border:.6pt solid #999; padding:4pt 6pt; text-align:start; vertical-align:top; }
+  .nb-table thead th { font-size:9.5pt; font-weight:700; background:#eee !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .nb-table td { height:15mm; }
+  .nb-contacts tbody th { font-size:10pt; font-weight:600; height:13mm; }
+  .nb-contacts td { height:13mm; }
+
+  .nb-line-field { display:flex; align-items:flex-end; gap:8pt; margin:0 0 7pt; }
+  .nb-line-field span { flex:none; font-size:10pt; }
+  .nb-line-field i { flex:1; border-bottom:.6pt solid #999; height:14pt; }
+
+  .nb-people { display:grid; grid-template-columns:1fr 1fr; gap:12pt; }
+  .nb-person { border:.6pt solid #999; border-inline-start:2.5pt solid #000; padding:9pt 11pt; break-inside:avoid; page-break-inside:avoid; }
+  .nb-person strong { display:block; font-size:11.5pt; margin-bottom:8pt; }
+  .nb-person .nb-line-field i { height:20pt; }
+
+  .nb-cover { min-height:240mm; display:flex; flex-direction:column; justify-content:center; border:1pt solid #999; padding:24mm 18mm; }
+  .nb-cover-brand { font-size:12pt; font-weight:700; letter-spacing:.2em; text-transform:uppercase; }
+  [dir="rtl"] .nb-cover-brand { letter-spacing:.05em; }
+  .nb-cover-title { font-size:30pt; line-height:1.25; margin:10pt 0 6pt; }
+  .nb-cover-sub { font-size:12pt; margin:0 0 36pt; color:#333 !important; }
+  .nb-cover .nb-line-field { margin-bottom:16pt; }
+  .nb-cover .nb-line-field span { font-size:12pt; }
+  .nb-family span { font-size:16pt !important; font-weight:700; }
+  .nb-family i { height:24pt; }
+  .nb-cover-note { margin:30pt 0 0; font-size:10pt; padding-inline-start:9pt; border-inline-start:2pt solid #000; }
+
+  .nb-emergency { margin-top:16pt; border:1.2pt solid #000; padding:10pt 12pt; break-inside:avoid; }
+  .nb-emergency strong { display:block; font-size:12pt; margin-bottom:6pt; }
+  .nb-emergency ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3,1fr); gap:8pt; }
+  .nb-emergency li { display:flex; flex-direction:column; gap:2pt; }
+  .nb-emergency b { font-size:20pt; }
+  .nb-footer { margin-top:18pt; font-size:8.5pt; color:#555 !important; }
+}
+
+/* Inside the organizer section, only the panel is shown (the section gives the intro). */
+.notebook-tool-panel-only .notebook-tool-card { display:block; background:none; border:0; padding:0; }

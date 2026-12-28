@@ -1,0 +1,38 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Private per-user files: users/{uid}/... (max 10 MB, images or PDFs).
+    match /users/{uid}/{allPaths=**} {
+      allow read: if request.auth != null && (request.auth.uid == uid || request.auth.token.admin == true);
+      allow write: if request.auth != null && request.auth.uid == uid
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*|application/pdf');
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Verification documents, named {kind}-{1..3} so each account has a fixed number of slots.
+    // Add-only: replacing or removing a file goes through the API (functions/src/verification.ts),
+    // so what an admin reviews cannot change after it was submitted.
+    match /verification/{uid}/{file} {
+      allow read: if request.auth != null && (request.auth.uid == uid || request.auth.token.admin == true);
+      allow create: if request.auth != null && request.auth.uid == uid
+        && resource == null
+        && file.matches('^(diploma|licence|identity|references)-[1-3]$')
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType in ['application/pdf', 'image/jpeg', 'image/png'];
+    }
+
+    // Public assets (e.g. the family health notebook PDF): anyone can read,
+    // only admins can upload or replace them.
+    match /public/{allPaths=**} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.token.admin == true
+        && request.resource.size < 25 * 1024 * 1024;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

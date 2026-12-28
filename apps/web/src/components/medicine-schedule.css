@@ -1,0 +1,111 @@
+/* Medicine schedule maker (medicine-schedule.tsx). Logical properties throughout so RTL just works. */
+.medicine-tool { margin-top:56px; display:grid; grid-template-columns:.8fr 1.2fr; gap:48px; align-items:start; background:#e9efe5; border:1px solid #d4dfd4; padding:44px; }
+.medicine-icon { display:grid; place-items:center; width:46px; height:46px; background:#1e594e; color:#f5f1e6; margin-block-end:20px; border-radius:12px 12px 12px 3px; }
+.medicine-icon svg { width:23px; height:23px; }
+.medicine-intro h3 { color:#173e37; font-size:clamp(26px,3vw,34px); margin:12px 0; }
+.medicine-intro p { color:#60796e; font-size:15px; line-height:1.8; margin:0; }
+.medicine-intro .medicine-disclaimer { display:flex; gap:10px; align-items:flex-start; margin-block-start:22px; padding:14px 16px; background:#faf8f0; border-inline-start:3px solid #b87957; color:#4c6459; font-size:14px; line-height:1.7; }
+.medicine-disclaimer svg { flex:none; width:18px; height:18px; margin-block-start:3px; color:#b87957; }
+
+.medicine-panel { background:#faf8f0; padding:30px; box-shadow:0 14px 34px rgba(37,77,62,.09); display:grid; gap:26px; min-width:0; }
+.medicine-panel h4 { color:#173e37; font-size:17px; font-weight:700; margin:0 0 14px; }
+
+.medicine-form { border-block-start:1px solid #d4dfd4; padding-block-start:22px; display:grid; gap:16px; }
+.medicine-form h4 { margin:0; }
+.medicine-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.medicine-field { display:grid; gap:6px; min-width:0; }
+.medicine-field label, .medicine-moments legend { color:#244e43; font-size:13px; font-weight:700; }
+[dir="rtl"] .medicine-field label, [dir="rtl"] .medicine-moments legend { font-size:14px; }
+.medicine-optional { color:#60796e; font-weight:500; }
+.medicine-field input, .medicine-field select { width:100%; min-width:0; min-height:46px; border:1px solid #cddacd; background:#fff; color:#214b42; padding:10px 12px; font-size:14px; border-radius:0; }
+.medicine-field select { cursor:pointer; }
+.medicine-field input::placeholder { color:#81988b; opacity:1; }
+.medicine-field input:hover, .medicine-field select:hover { border-color:#9fb6a7; }
+.medicine-field input:focus-visible, .medicine-field select:focus-visible { outline:3px solid #bf7a55; outline-offset:1px; border-color:#1e594e; }
+.medicine-field input[aria-invalid="true"] { border-color:#b4532f; }
+
+.medicine-moments { border:0; margin:0; padding:0; min-width:0; }
+.medicine-moments legend { padding:0; margin-block-end:8px; }
+.medicine-chips { display:flex; flex-wrap:wrap; gap:8px; }
+.medicine-chips button { display:inline-flex; align-items:center; gap:7px; min-height:42px; padding:8px 14px; border:1px solid #cddacd; background:#fff; color:#244e43; font-size:14px; font-weight:600; cursor:pointer; transition:border-color .2s, background .2s; }
+.medicine-chips button svg { width:16px; height:16px; color:#b87957; }
+.medicine-chips button:hover { border-color:#1e594e; background:#f1f5ee; }
+.medicine-chips button.on { background:#1e594e; border-color:#1e594e; color:#f7f2e8; }
+.medicine-chips button.on svg { color:#e2b28e; }
+
+.medicine-error { display:flex; align-items:center; gap:8px; color:#a3482a; font-size:14px; font-weight:600; min-height:0; }
+.medicine-error:empty { display:none; }
+.medicine-error svg { flex:none; width:17px; height:17px; }
+.medicine-form > .btn { justify-self:start; }
+
+.medicine-list-block { border-block-start:1px solid #d4dfd4; padding-block-start:22px; }
+.medicine-empty { margin:0; padding:18px; border:1px dashed #cddacd; color:#60796e; font-size:14px; line-height:1.7; text-align:center; }
+.medicine-list { list-style:none; margin:0; padding:0; display:grid; gap:8px; }
+.medicine-list li { display:flex; align-items:center; justify-content:space-between; gap:12px; background:#fff; border:1px solid #cddacd; padding:10px 12px; }
+.medicine-list-text { display:grid; gap:3px; min-width:0; }
+.medicine-list-text strong { color:#173e37; font-size:15px; overflow-wrap:anywhere; }
+.medicine-list-text span { color:#60796e; font-size:13px; line-height:1.6; overflow-wrap:anywhere; }
+.medicine-list-actions { display:flex; gap:4px; flex:none; }
+.medicine-list-actions button { display:grid; place-items:center; width:36px; height:36px; border:1px solid transparent; background:transparent; color:#456b61; cursor:pointer; }
+.medicine-list-actions button:hover:not(:disabled) { background:#e9efe5; border-color:#cddacd; }
+.medicine-list-actions button.danger:hover { color:#a3482a; }
+.medicine-list-actions button:disabled { opacity:.3; cursor:default; }
+.medicine-list-actions svg { width:17px; height:17px; }
+
+.medicine-preview { border-block-start:1px solid #d4dfd4; padding-block-start:22px; min-width:0; }
+.medicine-preview-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-block-end:14px; }
+.medicine-preview-head h4 { margin:0; }
+.medicine-preview-grid { overflow-x:auto; border:1px solid #d4dfd4; background:#fff; }
+.medicine-preview-moments { display:none; }
+
+/* Shared grid (screen preview + printed sheet). */
+.medicine-grid { width:100%; border-collapse:collapse; font-size:13px; }
+.medicine-grid th, .medicine-grid td { border:1px solid #d4dfd4; padding:7px 8px; text-align:center; vertical-align:middle; }
+.medicine-grid thead th { background:#e9eee4; color:#173e37; font-weight:700; white-space:nowrap; }
+.medicine-grid-moment { color:#173e37; font-weight:700; white-space:nowrap; background:#f4f6ef; }
+.medicine-grid-moment svg { display:block; width:16px; height:16px; margin:0 auto 4px; color:#b87957; }
+.medicine-grid-name { text-align:start !important; font-weight:400; min-width:130px; }
+.medicine-grid-name strong { display:block; color:#173e37; overflow-wrap:anywhere; }
+.medicine-grid-name small { display:block; color:#60796e; font-size:12px; line-height:1.5; margin-block-start:2px; overflow-wrap:anywhere; }
+.medicine-tick { display:inline-block; width:16px; height:16px; border:1.5px solid #8ea596; background:#fff; vertical-align:middle; }
+
+@media (max-width:1050px) {
+  .medicine-tool { grid-template-columns:1fr; gap:28px; }
+}
+@media (max-width:720px) {
+  .medicine-tool { gap:24px; padding:26px 20px; margin-top:40px; }
+  .medicine-panel { padding:22px 18px; gap:22px; }
+  .medicine-row { grid-template-columns:1fr; }
+  .medicine-field input, .medicine-field select { font-size:16px; }
+  .medicine-chips { display:grid; grid-template-columns:1fr 1fr; }
+  .medicine-chips button { justify-content:center; }
+  .medicine-form > .btn, .medicine-preview-head .btn { width:100%; }
+  .medicine-preview-grid { display:none; }
+  .medicine-preview-moments { display:grid; gap:10px; list-style:none; margin:0; padding:0; }
+  .medicine-preview-moments > li { background:#fff; border:1px solid #d4dfd4; padding:12px 14px; }
+  .medicine-preview-moment { display:flex; align-items:center; gap:8px; color:#173e37; font-weight:700; font-size:15px; margin-block-end:6px; }
+  .medicine-preview-moment svg { width:17px; height:17px; color:#b87957; }
+  .medicine-preview-moments ul { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+  .medicine-preview-moments ul li { display:grid; gap:2px; padding-inline-start:25px; font-size:14px; color:#173e37; }
+  .medicine-preview-moments small { color:#60796e; font-size:13px; }
+}
+
+@media print {
+  html.is-printing .medicine-sheet.print-target { color:#000; background:#fff; font-size:11pt; }
+  .medicine-sheet-head { display:flex; justify-content:space-between; align-items:flex-end; gap:20px; border-block-end:1.5pt solid #000; padding-block-end:8pt; margin-block-end:6pt; }
+  .medicine-sheet h2 { margin:0; font-size:20pt; font-weight:700; color:#000; }
+  .medicine-sheet-lines { display:grid; gap:6pt; font-size:11pt; }
+  .medicine-sheet-lines span { display:flex; align-items:flex-end; gap:6pt; }
+  .medicine-sheet-blank { display:inline-block; width:55mm; border-block-end:.75pt solid #555; height:12pt; }
+  .medicine-sheet-hint { margin:0 0 8pt; font-size:9.5pt; color:#333; }
+  .medicine-sheet .medicine-grid { font-size:10pt; page-break-inside:auto; }
+  .medicine-sheet .medicine-grid tr { break-inside:avoid; page-break-inside:avoid; }
+  .medicine-sheet .medicine-grid th, .medicine-sheet .medicine-grid td { border:.6pt solid #888; padding:5pt 4pt; color:#000; background:#fff; }
+  .medicine-sheet .medicine-grid thead th { background:#fff; border-block-end:1.2pt solid #000; }
+  .medicine-sheet .medicine-grid-moment, .medicine-sheet .medicine-grid-name strong { color:#000; }
+  .medicine-sheet .medicine-grid-moment svg { color:#000; }
+  .medicine-sheet .medicine-grid-name { width:30%; }
+  .medicine-sheet .medicine-grid-name small { color:#333; font-size:8.5pt; }
+  .medicine-sheet .medicine-tick { width:13pt; height:13pt; border:.9pt solid #000; }
+  .medicine-sheet-footer { display:flex; justify-content:space-between; gap:16px; margin:12pt 0 0; padding-block-start:6pt; border-block-start:.6pt solid #888; font-size:9.5pt; color:#000; }
+}
