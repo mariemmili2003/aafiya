@@ -10,10 +10,11 @@ import { EmergencyBar } from './components/emergency-bar';
 import { FamilyNotebook } from './components/family-notebook';
 import { Faq } from './components/faq';
 import { PrivacyPolicy } from './components/privacy-policy';
+import { TermsOfUse } from './components/terms-of-use';
 import { useAuth } from './lib/auth';
 import { type AccountType, type Language, REEDUCATION, governorates, reeducationTypes, services } from './lib/catalog';
 
-type InfoKind = 'contact' | 'terms' | null;
+type InfoKind = 'contact' | 'deleted' | null;
 
 const copy = {
   ar: {
@@ -54,7 +55,7 @@ const copy = {
     footerTag: 'الرعاية الصحية والعناية، أقرب للعايلة التونسية.', footerRights: 'Afiya. جميع الحقوق محفوظة.', footerNote: 'منصّة في طور التطوير.',
     footerContact: 'اتصل بينا', footerPrivacy: 'الخصوصية', footerTerms: 'شروط الاستخدام', footerFaq: 'أسئلة متكرّرة',
     contactTitle: 'التواصل مع Afiya', contactText: 'معلومات التواصل الرسمية مازالت موش منشورة. ما تبعثش معلومات صحية ولا شخصية عبر قنوات غير مؤكّدة.',
-    termsTitle: 'شروط الاستخدام', termsText: 'شروط استعمال Afiya قاعدة تتحضّر وباش تتنشر قبل فتح البحث على المهنيين.',
+    deletedTitle: 'حسابك تفسخ', deletedText: 'فسخنا حسابك والمعلومات متاعك. تنجّم تعمل حساب جديد وقتلي تحبّ.',
     close: 'سكّر', understood: 'واضح', mobileMenu: 'حلّ القائمة', closeMenu: 'سكّر القائمة', homeAria: 'Afiya — الصفحة الرئيسية',
     artLabel: 'معاكم، خطوة بخطوة',
     titleMeta: 'Afiya — الرعاية اللي تناسب عايلتك', descriptionMeta: 'لوّج على خدمات الصحة، شبه الطبية، إعادة التأهيل والمرافقة في تونس مع Afiya.',
@@ -97,7 +98,7 @@ const copy = {
     footerTag: 'Les soins et l’accompagnement, plus proches des familles tunisiennes.', footerRights: 'Afiya. Tous droits réservés.', footerNote: 'Plateforme en développement.',
     footerContact: 'Contact', footerPrivacy: 'Confidentialité', footerTerms: 'Conditions', footerFaq: 'FAQ',
     contactTitle: 'Contacter Afiya', contactText: 'Les coordonnées officielles ne sont pas encore publiées. N’envoyez pas d’informations de santé ou personnelles par un canal non confirmé.',
-    termsTitle: 'Conditions d’utilisation', termsText: 'Les conditions d’utilisation d’Afiya sont en préparation et seront publiées avant l’ouverture de la recherche de professionnels.',
+    deletedTitle: 'Votre compte est supprimé', deletedText: 'Votre compte et vos informations ont été supprimés. Vous pouvez créer un nouveau compte quand vous le souhaitez.',
     close: 'Fermer', understood: 'Compris', mobileMenu: 'Ouvrir le menu', closeMenu: 'Fermer le menu', homeAria: 'Afiya — accueil',
     artLabel: 'À vos côtés, pas à pas',
     titleMeta: 'Afiya — Des soins adaptés à votre famille', descriptionMeta: 'Trouvez des services de santé, paramédicaux, de rééducation et d’accompagnement en Tunisie avec Afiya.',
@@ -126,10 +127,11 @@ function initialLanguage(): Language {
 }
 
 // Minimal client-side routing. Firebase Hosting already rewrites every path to index.html.
-type Route = 'home' | 'privacy' | 'account';
+type Route = 'home' | 'privacy' | 'terms' | 'account';
 function parseRoute(pathname: string): Route {
   const path = pathname.replace(/\/+$/, '') || '/';
   if (path === '/confidentialite') return 'privacy';
+  if (path === '/conditions') return 'terms';
   if (path === '/espace') return 'account';
   return 'home';
 }
@@ -222,7 +224,7 @@ function App() {
   // Bumped after sign-in or profile completion so the account page reloads the profile.
   const [accountKey, setAccountKey] = useState(0);
 
-  // Small info dialogs (contact, terms).
+  // Small info dialogs (contact, account deleted).
   useEffect(() => {
     if (!info) return;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -466,7 +468,8 @@ function App() {
 
       {!isHome && <main className="subpage">
         {route === 'privacy' && <PrivacyPolicy language={language} onNavigateHome={() => navigate('/')} />}
-        {route === 'account' && <AccountPage key={accountKey} language={language} onLogin={() => openAuth('login')} onSignedOut={() => navigate('/')} onCompleteProfile={() => openAuth('complete')} />}
+        {route === 'terms' && <TermsOfUse language={language} onNavigateHome={() => navigate('/')} />}
+        {route === 'account' && <AccountPage key={accountKey} language={language} onLogin={() => openAuth('login')} onSignedOut={() => navigate('/')} onDeleted={() => { navigate('/'); setInfo('deleted'); }} onCompleteProfile={() => openAuth('complete')} />}
       </main>}
 
       <footer className="footer">
@@ -481,7 +484,7 @@ function App() {
               <a {...sectionLink('#faq')}>{t.footerFaq}</a>
               <button type="button" className="footer-action" onClick={() => setInfo('contact')} data-testid="button-footer-contact">{t.footerContact}</button>
               <a {...pageLink('/confidentialite')} data-testid="link-footer-privacy">{t.footerPrivacy}</a>
-              <button type="button" className="footer-action" onClick={() => setInfo('terms')} data-testid="button-footer-terms">{t.footerTerms}</button>
+              <a {...pageLink('/conditions')} data-testid="link-footer-terms">{t.footerTerms}</a>
               <button type="button" className="lang-button" onClick={toggleLanguage} data-testid="button-footer-language">{t.langLabel}</button>
             </nav>
           </div>
@@ -496,15 +499,14 @@ function App() {
         onModeChange={mode => setAuthState(state => state && { ...state, mode })}
         onClose={closeAuth}
         onSuccess={() => { setAuthState(null); setAccountKey(k => k + 1); navigate('/espace'); }}
-        onOpenPrivacy={() => { setAuthState(null); navigate('/confidentialite'); }}
       />}
 
       {info && <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setInfo(null); }}>
         <section className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-description" data-testid="dialog-info">
           <button ref={infoCloseRef} className="modal-close" type="button" aria-label={t.close} onClick={() => setInfo(null)} data-testid="button-close-dialog"><X aria-hidden="true" /></button>
           <span className="modal-icon">{info === 'contact' ? <HeartHandshake /> : <ShieldCheck />}</span>
-          <h2 id="modal-title">{info === 'contact' ? t.contactTitle : t.termsTitle}</h2>
-          <p id="modal-description">{info === 'contact' ? t.contactText : t.termsText}</p>
+          <h2 id="modal-title">{info === 'contact' ? t.contactTitle : t.deletedTitle}</h2>
+          <p id="modal-description">{info === 'contact' ? t.contactText : t.deletedText}</p>
           <div className="modal-actions">
             <button type="button" className="btn btn-primary" onClick={() => setInfo(null)} data-testid="button-modal-understood">{t.understood}</button>
           </div>

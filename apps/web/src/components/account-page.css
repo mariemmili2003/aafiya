@@ -34,3 +34,22 @@
   .account-soon { padding:18px; }
 }
 .account-complete { margin-bottom:24px; }
+.account-profile { margin-top:28px; }
+.account-profile .account-details { margin-top:0; }
+.account-details dd { overflow-wrap:anywhere; }
+.account-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:20px; }
+.auth-form .account-actions { margin-top:4px; }
+.account-delete { color:#9b3b23; background:transparent; border-color:#dcb3a5; }
+.account-delete:hover { background:#f8e6df; }
+.account-delete-confirm { background:#9b3b23; color:#fff; }
+.account-delete-confirm:hover { background:#7f2f1b; }
+.account-actions .btn:disabled, .account-verify .btn:disabled { opacity:.6; cursor:default; transform:none; }
+.account-card .account-error, .account-verify .account-error { margin:12px 0 0; color:#9b3b23; background:#f8e6df; padding:10px 12px; }
+.account-card .account-success, .account-verify .account-success { margin:12px 0 0; color:#1e594e; background:#e3eee4; padding:10px 12px; }
+.account-verify { display:flex; gap:16px; align-items:flex-start; background:#f3ece0; border-inline-start:3px solid #b87957; padding:20px 24px; margin-bottom:28px; }
+.account-verify > svg { width:26px; height:26px; color:#8a5a3b; flex:none; margin-top:3px; }
+.account-verify h2 { font-size:19px; margin:0 0 6px; color:#173e37; }
+.account-verify p { margin:0; color:#5d4a3a; line-height:1.7; overflow-wrap:anywhere; }
+.account-verify .btn { margin-top:14px; }
+[dir="rtl"] .account-verify p { font-size:16px; }
+@media (max-width: 640px) { .account-verify { padding:18px; } }
