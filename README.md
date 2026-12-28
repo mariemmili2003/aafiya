@@ -52,7 +52,9 @@ pnpm test
 Starts the Auth, Firestore and Storage emulators on the offline `demo-afiya` project, runs the tests in `functions/test/`, then stops them. Needs Java. The tests refuse to run against anything but a `demo-*` emulator project.
 
 - `functions/test/api.test.ts`: every API route, including rejected tokens of deleted, disabled or revoked accounts.
+- `functions/test/verification.test.ts`: professional profiles, document submission and admin decisions.
 - `functions/test/rules.test.ts`: Firestore security rules (who can read and write `users/{uid}`).
+- `functions/test/storage-rules.test.ts`: Storage rules for verification documents.
 
 They also run on every pull request and before every production deploy.
 
@@ -71,14 +73,25 @@ Email sign-ups get a verification email from Firebase; Mon espace shows a banner
 | `PATCH /api/me` | ID token | Edits `displayName` and/or `governorate` (must be in the catalog; professionals cannot clear it) |
 | `DELETE /api/me` | ID token from a sign-in in the last 5 minutes | Deletes the caller's files, `users/{uid}` and Auth user. Cannot be undone |
 | `POST /api/profile` | ID token | Saves `accountType` (`patient` or `professional`, cannot be changed later), `displayName`, `governorate`; professionals also send `specialty` (0-5) and `subSpecialty` and start as `verificationStatus: pending` |
+| `PUT /api/professional/profile` | ID token of a professional | Saves `bio`, `languages`, `area` and optional public `phone` and `whatsapp` (Tunisian numbers) |
+| `GET /api/professional/verification` | ID token of a professional | Status, refusal reason and uploaded documents |
+| `DELETE /api/professional/verification/documents/:name` | ID token of a professional | Removes a document that was not submitted yet |
+| `POST /api/professional/verification/submit` | ID token of a professional | Checks that every required document is there and is a real PDF, JPEG or PNG, then locks the request for review |
+| `GET /api/admin/verifications` | ID token with the `admin` claim | Requests waiting for a decision |
+| `GET /api/admin/verifications/:uid/documents/:name` | ID token with the `admin` claim | One submitted document |
+| `POST /api/admin/verifications/:uid` | ID token with the `admin` claim | `decision`: `approve` or `reject` (with a `reason`). Logs it in `auditLog` and deletes the documents |
 | `GET /api/admin/users` | ID token with the `admin` claim | Lists the 50 newest user profiles |
 
 From the web app: `apiFetch('/me')` attaches the token automatically. Tokens are checked for revocation, so deleted, disabled or signed-out-everywhere accounts get `401` at once.
 
+## Verification of professionals
+
+`professional.verificationStatus` goes `pending` → `submitted` → `verified` or `rejected` (then `submitted` again). Name and specialty are locked while `submitted` and once `verified`. The documents each service needs are in `requiredDocuments`, in both `functions/src/catalog.ts` and `apps/web/src/lib/catalog.ts` (a test checks they match). How to review requests: [docs/admin-guide.md](docs/admin-guide.md).
+
 ## Security rules (starting point)
 
 - **Firestore:** users may read only their own `users/{uid}`; admins can read every profile. Nobody writes from the browser: all writes go through the API. Everything else is denied.
-- **Storage:** `users/{uid}/**` is private to that user (images/PDF, < 10 MB), admins can read it; `public/**` is world-readable and only admins can upload (< 25 MB); everything else is denied.
+- **Storage:** `users/{uid}/**` is private to that user (images/PDF, < 10 MB), admins can read it; `verification/{uid}/{kind}-{1..3}` holds verification documents (PDF, JPEG or PNG, < 10 MB): the owner can add but not replace or delete, only the owner and admins can read; `public/**` is world-readable and only admins can upload (< 25 MB); everything else is denied.
 
 Add rules alongside new collections/paths — the default is deny.
 

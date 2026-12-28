@@ -24,6 +24,8 @@ const copy: Record<Language, LegalCopy> = {
           <li>الاسم واللقب والإيميل؛</li>
           <li>الولاية (اختيارية للمرضى والعايلات)؛</li>
           <li>للمهنيين: الاختصاص، ونوع إعادة التأهيل كان يلزم؛</li>
+          <li>للمهنيين زادة: التقديم، اللغات، المنطقة ولا العنوان، ونومرو تليفون ولا واتساب للعموم (اختياري)؛</li>
+          <li>للمهنيين زادة: وثائق التثبّت. الشهادة والترخيص (ولا التسجيل في العمادة) للصحة، شبه الطبي، العلاج الطبيعي وإعادة التأهيل؛ والهوية والمراجع للمرافقة والمساعدة الشخصية؛</li>
           <li>كلمة السر، كان عملت الحساب بالإيميل (Firebase Authentication يحفظها مشفّرة، وحتى حدّ في Afiya ما يشوفها).</li>
         </ul>,
         'كان تدخل بـ Google، يعطينا Google الاسم والإيميل وتصويرة الحساب متاعك. كلمة السر متاع Google ما توصلناش. التصويرة تقعد في خدمة الدخول، وما نستعملوهاش.',
@@ -31,7 +33,7 @@ const copy: Record<Language, LegalCopy> = {
         <ul key="automatic">
           <li>تاريخ إنشاء الحساب، آخر تبديل في معلوماتك وآخر دخول؛</li>
           <li>إذا الإيميل متاعك مثبّت ولا لا؛</li>
-          <li>للمهنيين: حالة التثبّت من البروفايل؛</li>
+          <li>للمهنيين: حالة التثبّت من البروفايل، تاريخ الطلب والقرار، شكون من المسؤولين قرّر، والسبب كان الطلب ترفض؛</li>
           <li>لفريق Afiya: صفة المسؤول؛</li>
           <li>معلومات تقنية يسجّلها Google باش يخدّم الموقع ويحميه، كيما عنوان IP ونوع المتصفّح.</li>
         </ul>,
@@ -47,12 +49,13 @@ const copy: Record<Language, LegalCopy> = {
         'موافقتك: تعطيها كي تعلّم على الخانة قبل ما تعمل الحساب، وتنجّم تسحبها وقتلي تحبّ بفسخ حسابك من «فضائي».',
       ] },
       { title: 'وين تتحفظ', body: [
-        'المعلومات متاع حسابك (النوع، الاسم، الإيميل، الولاية، الاختصاص، حالة التثبّت والتواريخ) تتحفظ عند Google Cloud في الاتحاد الأوروبي.',
+        'المعلومات متاع حسابك (النوع، الاسم، الإيميل، الولاية، البروفايل المهني، حالة التثبّت والتواريخ) ووثائق التثبّت تتحفظ عند Google Cloud في الاتحاد الأوروبي.',
         'الدخول للحساب (الإيميل، كلمة السر المشفّرة، الاسم، تصويرة Google، تواريخ الدخول وعنوان IP) تتكلّف بيه خدمة Firebase Authentication متاع Google، واللي تخدم كان من الولايات المتحدة.',
         'الخطوط متاع الموقع تجي من Google Fonts: كي تحلّ الموقع، المتصفّح متاعك يبعث عنوان IP متاعك لـ Google.',
       ] },
       { title: 'قدّاش من وقت', body: [
-        'طول ما حسابك موجود. كي تفسخو من «فضائي»، البروفايل والملفات والحساب يتفسخو في وقتها.',
+        'طول ما حسابك موجود. كي تفسخو من «فضائي»، البروفايل والملفات والقرارات عليه والحساب يتفسخو في وقتها.',
+        'وثائق التثبّت تتفسخ كي ناخذو القرار، بالقبول ولا بالرفض. Google تنجّم تخلّي نسخة تترجّع حتى لـ 7 أيام. من بعد نخلّيو كان القرار وسببو، التاريخ، شكون قرّر ونوع الوثائق اللي شفناهم.',
         'النسخ الاحتياطية متاع خدمة الدخول عند Google تنجّم تقعد حتى لـ 180 يوم. وعناوين IP يخلّيهم Google مدّة محدودة: من جمعات لأشهر، حسب الخدمة.',
       ] },
       { title: 'حقوقك', body: [
@@ -64,7 +67,7 @@ const copy: Record<Language, LegalCopy> = {
         'للباقي، كيما تبديل الإيميل ولا الاختصاص، وسيلة التواصل الرسمية باش تتنشر قريب في الصفحة هذي.',
       ] },
       { title: 'الحماية', body: [
-        'المعطيات تتبعث مشفّرة (HTTPS). كل واحد ما يشوف كان الحساب متاعو، وكان المسؤولين المرخّص لهم يطّلعو على الحسابات.',
+        'المعطيات تتبعث مشفّرة (HTTPS). كل واحد ما يشوف كان الحساب متاعو، وكان المسؤولين المرخّص لهم يطّلعو على الحسابات ووثائق التثبّت.',
       ] },
       { title: 'التغييرات في السياسة هذي', body: [
         'كان بدّلنا السياسة هذي، باش نحدّثو التاريخ اللي لوطة ونبيّنو شنوّة تبدّل. كان التغيير مهمّ، باش نطلبو موافقتك من جديد.',
@@ -90,6 +93,8 @@ const copy: Record<Language, LegalCopy> = {
           <li>vos nom, prénom et e-mail ;</li>
           <li>votre gouvernorat (facultatif pour les patients et les familles) ;</li>
           <li>pour les professionnels : la spécialité et, s’il y a lieu, le type de rééducation ;</li>
+          <li>pour les professionnels aussi : la présentation, les langues parlées, la zone ou l’adresse, et un numéro de téléphone ou WhatsApp public (facultatif) ;</li>
+          <li>pour les professionnels enfin, les documents de vérification : diplôme et autorisation d’exercer (ou inscription à l’Ordre) pour la santé, le paramédical, la kinésithérapie et la rééducation ; pièce d’identité et références pour l’accompagnement et l’aide personnelle ;</li>
           <li>votre mot de passe, si vous vous inscrivez par e-mail (conservé chiffré par Firebase Authentication : personne chez Afiya ne peut le lire).</li>
         </ul>,
         'Si vous utilisez la connexion Google, Google nous transmet votre nom, votre e-mail et la photo de votre compte. Nous ne recevons pas votre mot de passe Google. La photo reste dans le service de connexion et nous ne l’utilisons pas.',
@@ -97,7 +102,7 @@ const copy: Record<Language, LegalCopy> = {
         <ul key="automatic">
           <li>les dates de création du compte, de dernière modification et de dernière connexion ;</li>
           <li>si votre adresse e-mail est confirmée ou non ;</li>
-          <li>pour les professionnels : l’état de vérification du profil ;</li>
+          <li>pour les professionnels : l’état de vérification du profil, les dates de la demande et de la décision, l’administrateur qui a décidé et le motif en cas de refus ;</li>
           <li>pour l’équipe Afiya : le rôle d’administrateur ;</li>
           <li>des données techniques enregistrées par Google pour faire fonctionner et protéger le site, comme l’adresse IP et le type de navigateur.</li>
         </ul>,
@@ -113,12 +118,13 @@ const copy: Record<Language, LegalCopy> = {
         'Votre consentement, donné en cochant la case à la création du compte. Vous pouvez le retirer à tout moment en supprimant votre compte depuis « Mon espace ».',
       ] },
       { title: 'Où sont-elles conservées', body: [
-        'Les informations de votre compte (type, nom, e-mail, gouvernorat, spécialité, état de vérification et dates) sont hébergées par Google Cloud dans l’Union européenne.',
+        'Les informations de votre compte (type, nom, e-mail, gouvernorat, profil professionnel, état de vérification et dates) et les documents de vérification sont hébergés par Google Cloud dans l’Union européenne.',
         'La connexion au compte (e-mail, mot de passe chiffré, nom, photo Google, dates de connexion et adresse IP) est gérée par Firebase Authentication, un service de Google qui fonctionne uniquement depuis les États-Unis.',
         'Les polices du site viennent de Google Fonts : quand vous ouvrez le site, votre navigateur transmet votre adresse IP à Google.',
       ] },
       { title: 'Combien de temps', body: [
-        'Tant que votre compte existe. Quand vous le supprimez depuis « Mon espace », votre profil, vos fichiers et votre compte sont effacés immédiatement.',
+        'Tant que votre compte existe. Quand vous le supprimez depuis « Mon espace », votre profil, vos fichiers, les décisions qui le concernent et votre compte sont effacés immédiatement.',
+        'Les documents de vérification sont supprimés dès la décision, qu’elle soit positive ou non. Google peut en garder une copie récupérable pendant 7 jours. Ensuite, nous gardons seulement la décision et son motif, sa date, l’administrateur qui l’a prise et le type de documents examinés.',
         'Les copies de sauvegarde du service de connexion de Google peuvent subsister jusqu’à 180 jours. Google garde les adresses IP pour une durée limitée, de quelques semaines à quelques mois selon le service.',
       ] },
       { title: 'Vos droits', body: [
@@ -130,7 +136,7 @@ const copy: Record<Language, LegalCopy> = {
         'Pour le reste, comme changer d’e-mail ou de spécialité, un moyen de contact officiel sera publié sur cette page.',
       ] },
       { title: 'Sécurité', body: [
-        'Les données sont transmises de façon chiffrée (HTTPS). Chaque personne ne voit que son propre compte ; seules les personnes habilitées de l’équipe peuvent consulter les comptes.',
+        'Les données sont transmises de façon chiffrée (HTTPS). Chaque personne ne voit que son propre compte ; seules les personnes habilitées de l’équipe peuvent consulter les comptes et les documents de vérification.',
       ] },
       { title: 'Modifications de cette politique', body: [
         'Si cette politique change, nous mettrons à jour la date ci-dessous et indiquerons ce qui a changé. En cas de changement important, nous vous redemanderons votre accord.',

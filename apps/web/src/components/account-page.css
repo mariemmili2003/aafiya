@@ -53,3 +53,38 @@
 .account-verify .btn { margin-top:14px; }
 [dir="rtl"] .account-verify p { font-size:16px; }
 @media (max-width: 640px) { .account-verify { padding:18px; } }
+.account-status.refused { background:#f8e6df; color:#9b3b23; }
+.auth-field textarea { width:100%; border:1px solid #cfd9cd; background:#fffdf6; padding:11px 12px; font:inherit; font-size:16px; line-height:1.6; color:#173e37; border-radius:0; resize:vertical; }
+.auth-field textarea:focus { outline:none; border-color:#1e594e; box-shadow:0 0 0 3px rgba(30,89,78,.15); }
+.pro-languages { border:0; padding:0; margin:0; display:flex; flex-wrap:wrap; gap:10px 20px; }
+.pro-languages legend { font-size:13px; font-weight:700; color:#33584d; margin-bottom:8px; padding:0; }
+[dir="rtl"] .pro-languages legend { font-size:15px; }
+.pro-languages label { display:inline-flex; align-items:center; gap:8px; color:#173e37; cursor:pointer; }
+.pro-languages input { width:18px; height:18px; accent-color:#1e594e; }
+.pro-bio { white-space:pre-line; line-height:1.6; }
+.verification-reason { background:#f8e6df; padding:10px 12px; white-space:pre-line; overflow-wrap:anywhere; }
+.account-card .verification-reason { color:#7f2f1b; }
+.verification-documents { list-style:none; margin:20px 0 0; padding:0; display:grid; gap:12px; }
+.verification-documents li { border:1px solid #d9e2d8; background:#fffdf6; padding:16px; display:grid; justify-items:start; gap:10px; }
+.verification-documents strong { color:#173e37; }
+.verification-file { display:flex; align-items:center; gap:10px; width:100%; color:#33584d; }
+.verification-file svg { width:18px; height:18px; flex:none; }
+.verification-file button { margin-inline-start:auto; display:inline-flex; align-items:center; gap:6px; min-height:40px; border:0; background:none; font:inherit; font-size:14px; font-weight:700; color:#9b3b23; cursor:pointer; }
+.verification-file button:disabled { opacity:.5; cursor:default; }
+.verification-add { position:relative; }
+.verification-add input { position:absolute; inset:0; width:100%; opacity:0; cursor:pointer; font-size:0; }
+.verification-add:focus-within { outline:3px solid #bf7a55; outline-offset:2px; }
+.verification-add.disabled { opacity:.6; }
+.verification-progress { display:flex; align-items:center; gap:12px; width:100%; color:#4d6b60; font-size:14px; }
+.verification-progress progress { flex:1; height:8px; accent-color:#1e594e; }
+.account-card .verification-hint, .verification-hint { font-size:14px; color:#6a8277; align-self:center; }
+.account-admin-link { margin-bottom:28px; }
+.admin-request { max-width:760px; margin-bottom:20px; }
+.admin-documents { display:flex; flex-wrap:wrap; gap:8px 20px; }
+.admin-documents button { display:inline-flex; align-items:center; gap:6px; }
+.admin-documents svg { width:16px; height:16px; }
+.admin-decision { margin-top:20px; border-top:1px solid #d9e2d8; padding-top:20px; }
+.admin-decision p { margin:0; }
+.admin-done { color:#1e594e; background:#e3eee4; padding:12px 16px; margin:0 0 20px; }
+.account-profile > p + .auth-form, .account-profile > p + .account-details { margin-top:18px; }
+.verification-documents + .verification-hint, .verification-reason + p { margin-top:12px; }

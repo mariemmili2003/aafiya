@@ -10,13 +10,13 @@ const copy = {
     title: 'معلوماتي', name: 'الاسم واللقب', governorate: 'الولاية', email: 'الإيميل', none: 'موش محدّدة',
     optional: '(اختياري)', choose: 'اختار…', edit: 'بدّل معلوماتي', save: 'سجّل', cancel: 'بطّل', saved: 'تسجّلت التبديلات.',
     nameRequired: 'اكتب الاسم واللقب.', governorateRequired: 'اختار الولاية.', error: 'ما نجّمناش نسجّلو التبديلات. عاود جرّب.',
-    remove: 'افسخ حسابي',
+    remove: 'افسخ حسابي', nameLocked: 'ثبّتنا من الوثائق بالاسم هذا، وما تنجّمش تبدّلو توّا.',
   },
   fr: {
     title: 'Mes informations', name: 'Nom et prénom', governorate: 'Gouvernorat', email: 'E-mail', none: 'Non précisé',
     optional: '(facultatif)', choose: 'Choisir…', edit: 'Modifier mes informations', save: 'Enregistrer', cancel: 'Annuler', saved: 'Modifications enregistrées.',
     nameRequired: 'Indiquez votre nom et prénom.', governorateRequired: 'Choisissez votre gouvernorat.', error: 'Impossible d’enregistrer les modifications. Réessayez.',
-    remove: 'Supprimer mon compte',
+    remove: 'Supprimer mon compte', nameLocked: 'Vos documents sont liés à ce nom : il ne peut plus être modifié.',
   },
 };
 
@@ -40,6 +40,8 @@ export function ProfileCard({ language, email, profile, editable, onSaved, onDel
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const isPro = profile?.accountType === 'professional';
+  // Same rule as the API: the documents were checked against this name.
+  const nameLocked = ['submitted', 'verified'].includes(profile?.professional?.verificationStatus ?? '');
 
   function startEditing() {
     setName(profile?.displayName ?? '');
@@ -73,7 +75,8 @@ export function ProfileCard({ language, email, profile, editable, onSaved, onDel
       {editing ? (
         <form className="auth-form" onSubmit={submit} noValidate>
           <label className="auth-field" htmlFor={`${uid}-name`}><span>{t.name}</span>
-            <input id={`${uid}-name`} value={name} onChange={e => setName(e.target.value)} autoComplete="name" maxLength={80} autoFocus data-testid="input-edit-name" />
+            <input id={`${uid}-name`} value={name} onChange={e => setName(e.target.value)} autoComplete="name" maxLength={80} autoFocus={!nameLocked} disabled={nameLocked} data-testid="input-edit-name" />
+            {nameLocked && <small>{t.nameLocked}</small>}
           </label>
           <label className="auth-field" htmlFor={`${uid}-gov`}><span>{t.governorate}{!isPro && <small> {t.optional}</small>}</span>
             <select id={`${uid}-gov`} value={governorate} onChange={e => setGovernorate(e.target.value)} data-testid="select-edit-governorate">

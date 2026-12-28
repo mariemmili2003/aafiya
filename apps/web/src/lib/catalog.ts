@@ -33,3 +33,31 @@ export const governorates: readonly { id: string; fr: string; ar: string }[] = [
 ].map(([fr, ar]) => ({ id: fr, fr, ar }));
 
 export type AccountType = 'patient' | 'professional';
+
+export const spokenLanguages: readonly { id: string; fr: string; ar: string }[] = [
+  { id: 'ar', fr: 'Arabe', ar: 'العربية' },
+  { id: 'fr', fr: 'Français', ar: 'الفرنسية' },
+  { id: 'en', fr: 'Anglais', ar: 'الإنجليزية' },
+  { id: 'it', fr: 'Italien', ar: 'الإيطالية' },
+  { id: 'de', fr: 'Allemand', ar: 'الألمانية' },
+  { id: 'es', fr: 'Espagnol', ar: 'الإسبانية' },
+  { id: 'tsl', fr: 'Langue des signes tunisienne', ar: 'لغة الإشارة التونسية' },
+];
+
+export type DocumentKind = 'diploma' | 'licence' | 'identity' | 'references';
+
+/** Documents to upload before verification, by index in `services` (issue #14). */
+const regulated: readonly DocumentKind[] = ['diploma', 'licence'];
+const homeHelp: readonly DocumentKind[] = ['identity', 'references'];
+export const requiredDocuments: readonly (readonly DocumentKind[])[] = [regulated, regulated, regulated, regulated, homeHelp, homeHelp];
+
+export const documentNames: Record<Language, Record<DocumentKind, string>> = {
+  ar: { diploma: 'الشهادة', licence: 'الترخيص ولا التسجيل في العمادة', identity: 'بطاقة التعريف', references: 'المراجع' },
+  fr: { diploma: 'Diplôme', licence: 'Autorisation d’exercer ou inscription à l’Ordre', identity: 'Pièce d’identité', references: 'Références' },
+};
+
+/** "diploma-2" → "Diplôme 2" */
+export function documentLabel(name: string, language: Language) {
+  const [kind, number] = name.split('-');
+  return `${documentNames[language][kind as DocumentKind]} ${number}`;
+}
