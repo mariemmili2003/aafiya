@@ -4,7 +4,10 @@ import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 
 import { isGovernorate } from './catalog.js';
+import { contactRequestRoutes, deleteContactRequests } from './contact-requests.js';
+import { deleteRateLimits } from './limits.js';
 import { isSearchEnabled, listingRoutes, syncListing } from './listing.js';
+import { deleteMail } from './mail.js';
 import { deleteReports, reportRoutes } from './reports.js';
 import { type AuthedRequest, requireAdmin, requireAuth, text } from './request.js';
 import { deleteVerificationData, isLocked, verificationRoutes } from './verification.js';
@@ -108,6 +111,10 @@ export function createApi() {
     await getFirestore().collection('users').doc(user.uid).delete();
     // After the profile, so that nothing can publish it again.
     await syncListing(user.uid);
+    // After the profile and the listing, which a new request needs.
+    await deleteContactRequests(user.uid);
+    await deleteMail(user.uid);
+    await deleteRateLimits(user.uid);
     // Also ends every session: requireAuth rejects tokens of deleted users.
     await getAuth().deleteUser(user.uid);
     res.json({ ok: true });
@@ -178,6 +185,7 @@ export function createApi() {
   router.use(verificationRoutes());
   router.use(listingRoutes());
   router.use(reportRoutes());
+  router.use(contactRequestRoutes());
 
   // Admin-only routes go under /api/admin. Example: list the most recent users.
   router.get('/admin/users', requireAuth, requireAdmin, async (_req, res) => {

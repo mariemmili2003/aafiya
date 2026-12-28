@@ -1,6 +1,7 @@
 import express from 'express';
 import { FieldValue, Timestamp, getFirestore } from 'firebase-admin/firestore';
 
+import { rateLimit } from './limits.js';
 import { providers, writeListing } from './listing.js';
 import { type AuthedRequest, requireAdmin, requireAuth, text } from './request.js';
 
@@ -25,7 +26,7 @@ export async function deleteReports(uid: string) {
 export function reportRoutes() {
   const router = express.Router();
 
-  router.post('/reports', requireAuth, async (req, res) => {
+  router.post('/reports', requireAuth, rateLimit('reports'), async (req, res) => {
     const reporterUid = (req as AuthedRequest).user.uid;
     const body = (req.body ?? {}) as Record<string, unknown>;
     const providerUid = text(body.providerId, 128);

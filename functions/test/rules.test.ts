@@ -68,3 +68,41 @@ describe('other collections', () => {
   it('are closed by default', () => assertFails(getDoc(doc(as('alice'), 'anything/else'))));
   it.each(['reports/one', 'settings/public'])('keeps %s private', path => assertFails(getDoc(doc(as('alice'), path))));
 });
+
+// Issue #23
+describe('contactRequests/{id}', () => {
+  beforeEach(() => env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'contactRequests/r1'), { patientUid: 'pat', providerUid: 'pro', phone: '+21620123456' });
+    await setDoc(doc(db, 'users/pro'), { accountType: 'professional', professional: { verificationStatus: 'verified' } });
+    await setDoc(doc(db, 'users/other'), { accountType: 'professional', professional: { verificationStatus: 'verified' } });
+  }));
+  const read = (uid: string, claims = {}) => getDoc(doc(as(uid, claims), 'contactRequests/r1'));
+
+  it('lets the patient read it', () => assertSucceeds(read('pat')));
+  it('lets the professional read it', () => assertSucceeds(read('pro')));
+  it('stops third parties', async () => {
+    await assertFails(read('bob'));
+    await assertFails(read('other'));
+    await assertFails(read('root', { admin: true }));
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'contactRequests/r1')));
+  });
+  it('stops a professional an admin removed', async () => {
+    await env.withSecurityRulesDisabled(context =>
+      updateDoc(doc(context.firestore(), 'users/pro'), { 'professional.unpublished': true }));
+    await assertFails(read('pro'));
+  });
+  it('blocks every write', async () => {
+    await assertFails(setDoc(doc(as('pat'), 'contactRequests/r2'), { patientUid: 'pat', providerUid: 'pro' }));
+    await assertFails(updateDoc(doc(as('pro'), 'contactRequests/r1'), { status: 'accepted' }));
+    await assertFails(deleteDoc(doc(as('pat'), 'contactRequests/r1')));
+  });
+});
+
+// Issues #25 and #26
+describe('server-only collections', () => {
+  it.each(['mail', 'rateLimits'])('blocks %s for everyone', async name => {
+    await assertFails(getDoc(doc(as('root', { admin: true }), `${name}/x`)));
+    await assertFails(setDoc(doc(as('alice'), `${name}/x`), { to: 'a@example.test' }));
+  });
+});

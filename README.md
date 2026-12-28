@@ -54,7 +54,8 @@ Starts the Auth, Firestore and Storage emulators on the offline `demo-afiya` pro
 - `functions/test/api.test.ts`: every API route, including rejected tokens of deleted, disabled or revoked accounts.
 - `functions/test/verification.test.ts`: professional profiles, document submission and admin decisions.
 - `functions/test/search.test.ts`: publication consent, search, profile pages, reports and the search setting.
-- `functions/test/rules.test.ts`: Firestore security rules (`users/{uid}` and `providers/{uid}`).
+- `functions/test/contact-requests.test.ts`: contact requests, emails (no real email is sent) and rate limits.
+- `functions/test/rules.test.ts`: Firestore security rules.
 - `functions/test/storage-rules.test.ts`: Storage rules for verification documents.
 
 They also run on every pull request and before every production deploy.
@@ -72,7 +73,7 @@ Email sign-ups get a verification email from Firebase; Mon espace shows a banner
 | `GET /api/health` | none | `{ "status": "ok" }` |
 | `GET /api/me` | `Authorization: Bearer <Firebase ID token>` | Returns the caller (incl. `admin`, `emailVerified` and `searchEnabled`, all `true/false`) and creates `users/{uid}` in Firestore on first call |
 | `PATCH /api/me` | ID token | Edits `displayName` and/or `governorate` (must be in the catalog; professionals cannot clear it) |
-| `DELETE /api/me` | ID token from a sign-in in the last 5 minutes | Deletes the caller's files, public listing, reports, `users/{uid}` and Auth user. Cannot be undone |
+| `DELETE /api/me` | ID token from a sign-in in the last 5 minutes | Deletes the caller's files, public listing, reports, contact requests, emails, `users/{uid}` and Auth user. Cannot be undone |
 | `POST /api/profile` | ID token | Saves `accountType` (`patient` or `professional`, cannot be changed later), `displayName`, `governorate`; professionals also send `specialty` (0-5) and `subSpecialty` and start as `verificationStatus: pending` |
 | `PUT /api/professional/profile` | ID token of a professional | Saves `bio`, `languages`, `area` and optional public `phone` and `whatsapp` (Tunisian numbers) |
 | `GET /api/professional/verification` | ID token of a professional | Status, refusal reason and uploaded documents |
@@ -85,11 +86,17 @@ Email sign-ups get a verification email from Firebase; Mon espace shows a banner
 | `GET /api/providers/:uid` | none | One published profile, or `404` |
 | `PUT /api/professional/listing` | ID token of a professional | `consent`: `true` to be listed once verified, `false` to be removed at once |
 | `POST /api/reports` | ID token | Reports a published profile: `providerId`, `reason`, optional `details`. One open report per person and profile, 5 a day |
+| `POST /api/requests` | ID token of a patient with a confirmed email | Asks a listed professional to call back: `providerId`, `phone` (Tunisian number), optional `message`. One pending request per professional |
+| `GET /api/requests` | ID token | The 100 newest requests: sent ones for a patient, received ones for a professional |
+| `PATCH /api/requests/:id` | ID token of the professional who received it | `status`: `accepted` or `declined`, once. Declining erases the number and the message |
+| `DELETE /api/requests/:id` | ID token of the patient who sent it | Deletes it for both sides |
 | `GET /api/admin/reports` | ID token with the `admin` claim | Open reports and unpublished profiles |
 | `POST /api/admin/reports/:id/dismiss` | ID token with the `admin` claim | Closes a report without changing the profile |
 | `POST /api/admin/providers/:uid` | ID token with the `admin` claim | `action`: `unpublish` (with a `reason`) or `republish`. Logs it in `auditLog` |
 | `GET`, `PUT /api/admin/settings` | ID token with the `admin` claim | Reads or changes `search` (`true/false`) |
 | `GET /api/admin/users` | ID token with the `admin` claim | Lists the 50 newest user profiles |
+
+`POST /api/requests` and `POST /api/reports` each answer `429 too_many_requests` after 10 calls a day per account or 50 an hour per IP address (`functions/src/limits.ts`).
 
 From the web app: `apiFetch('/me')` attaches the token automatically. Tokens are checked for revocation, so deleted, disabled or signed-out-everywhere accounts get `401` at once.
 
@@ -104,9 +111,30 @@ From the web app: `apiFetch('/me')` attaches the token automatically. Tokens are
 - **Indexes:** the search needs the indexes in `firestore.indexes.json`. A deploy creates them, which can take a few minutes. Wait until they are all *Enabled* in Firebase console → Firestore → Indexes before turning the search on. The emulator works without them, so a missing index only shows in production.
 - **Search engines:** `/pro/` is disallowed in `robots.txt` and marked `noindex` (in the page and in `firebase.json`). Change all three to allow indexing.
 
+## Contact requests
+
+`contactRequests/{id}` links a patient and a professional (`functions/src/contact-requests.ts`): `pending`, then `accepted` or `declined`. Requests need the search to be on and the professional to be listed. A professional who is removed by an admin loses access to the requests they received. The two lists need the `contactRequests` indexes in `firestore.indexes.json`.
+
+## Emails
+
+The API adds a document to `mail` when a request arrives or is answered. The `sendMail` function sends it over SMTP, up to 3 times, and writes `delivery.state` (`SUCCESS` or `ERROR`) and `delivery.error` on it. Emails are in both languages and never contain names, services, numbers, messages or the answer. They only go to confirmed addresses. A TTL policy deletes them after 30 days.
+
+**Emails are off until the `EMAIL_FROM` GitHub variable exists.** Until then nothing is queued and `sendMail` is not deployed. To turn them on, in this order:
+
+1. Firebase console → Extensions: check that *Trigger Email from Firestore* is uninstalled. It listens to the same `mail` collection, so people could get every email twice.
+2. Store the SMTP address, for example `smtps://user%40gmail.com:app-password@smtp.gmail.com:465` (write `@` as `%40` in the user name):
+   `pnpm exec firebase functions:secrets:set SMTP_URI --project afiya-bcf77`
+3. Google Cloud console → IAM: give the CI service account the roles *Secret Manager Admin* and *Project IAM Admin*. The first deploy of an event function sets permissions on the project. *Project IAM Admin* is powerful: remove it once that deploy has passed.
+4. GitHub → Settings → Secrets and variables → Actions → **Variables**: add `EMAIL_FROM`, for example `Afiya <address@example.com>`. With Gmail it must be the account's own address.
+5. Run *Deploy to production*. If it fails with an Eventarc permission error, wait a few minutes and run it again: Google can take time to set up Eventarc on first use.
+6. Send a test request, and check `delivery.state` in the `mail` collection.
+7. Name the email provider in the privacy policy (`apps/web/src/components/privacy-policy.tsx`).
+
+To try it locally, put `EMAIL_FROM=…` in `functions/.env.local` and `SMTP_URI=…` in `functions/.secret.local` (both ignored by git).
+
 ## Security rules (starting point)
 
-- **Firestore:** users may read only their own `users/{uid}`; admins can read every profile. Anyone can read a `providers/{uid}` whose `published` is `true`. Nobody writes from the browser: all writes go through the API. Everything else is denied.
+- **Firestore:** users may read only their own `users/{uid}`; admins can read every profile. Anyone can read a `providers/{uid}` whose `published` is `true`. Only its patient and its professional can read a `contactRequests/{id}`. Nobody writes from the browser: all writes go through the API. Everything else is denied.
 - **Storage:** `users/{uid}/**` is private to that user (images/PDF, < 10 MB), admins can read it; `verification/{uid}/{kind}-{1..3}` holds verification documents (PDF, JPEG or PNG, < 10 MB): the owner can add but not replace or delete, only the owner and admins can read; `public/**` is world-readable and only admins can upload (< 25 MB); everything else is denied.
 
 Add rules alongside new collections/paths — the default is deny.

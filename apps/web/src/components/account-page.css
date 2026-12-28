@@ -93,3 +93,14 @@
 .listing-consent + .verification-hint { margin:10px 0 0; }
 .admin-section { font-size:24px; color:#173e37; margin:40px 0 16px; }
 .admin-request h3 { font-size:20px; margin:0 0 12px; color:#173e37; }
+.requests-head { display:flex; justify-content:space-between; align-items:baseline; gap:16px; flex-wrap:wrap; }
+.requests-head .auth-link { display:inline-flex; align-items:center; gap:7px; min-height:44px; }
+.requests-head svg { width:16px; height:16px; }
+.requests-head .auth-link:disabled { opacity:.5; cursor:default; }
+.requests-list { list-style:none; margin:12px 0 0; padding:0; display:grid; gap:14px; }
+.requests-list li { border:1px solid #d9e2d8; background:#fffdf6; padding:18px; min-width:0; }
+.requests-list h3 { font-size:18px; margin:0 0 6px; color:#173e37; overflow-wrap:anywhere; }
+.requests-list h3 a { color:inherit; text-underline-offset:3px; }
+.account-card .requests-list p { margin:0 0 6px; }
+.requests-list .account-details { margin-top:12px; }
+.request-confirm { margin-top:16px; border-top:1px solid #d9e2d8; padding-top:14px; }

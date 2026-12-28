@@ -14,7 +14,7 @@ const copy: Record<Language, LegalCopy> = {
     sections: [
       { title: 'شنوّة Afiya', body: [
         'Afiya منصّة تونسية مازالت في طور التطوير. هدفها تعاون العايلات باش يلقاو مهنيين في الصحة، شبه الطبي، إعادة التأهيل، المرافقة والمساعدة في الدار.',
-        'توّا تنجّم تعمل حساب، تستعمل أدوات المريض (جدول الدواء، قائمة الموعد، النصائح) وتطبع دفتر صحة العايلة. البحث على المهنيين قاعد يتحلّ شوية بشوية: يورّي كان المهنيين اللي ثبّتنا من وثائقهم وقبلو يتنشرو، وينجّم يكون مسكّر في بعض الأوقات. التواصل مع المهني من داخل Afiya مازال ما يخدمش.',
+        'توّا تنجّم تعمل حساب، تستعمل أدوات المريض (جدول الدواء، قائمة الموعد، النصائح) وتطبع دفتر صحة العايلة. البحث على المهنيين قاعد يتحلّ شوية بشوية: يورّي كان المهنيين اللي ثبّتنا من وثائقهم وقبلو يتنشرو، وينجّم يكون مسكّر في بعض الأوقات. وتنجّم تبعث للمهني طلب باش يكلّمك: هو حرّ يقبل ولا يرفض. الطلب ما هوش موعد مؤكّد.',
       ] },
       { title: 'شنوّة Afiya ما هيش', body: [
         'Afiya ما هيش خدمة طبية: ما تعطيش تشخيص، ولا دواء، ولا رأي طبي. النصائح والأدوات اللي في الموقع للتنظيم والإعلام كان، وما تعوّضش الطبيب ولا الصيدلي.',
@@ -44,7 +44,7 @@ const copy: Record<Language, LegalCopy> = {
         <ul key="conduct">
           <li>تنتحل شخصية حدّ آخر ولا صفة مهنية ما هيش متاعك؛</li>
           <li>تنشر معلومات غالطة، ولا كلام فيه سبّان، تمييز ولا تهديد؛</li>
-          <li>تستعمل معلومات الناس لحاجة أخرى، كيما الإشهار؛</li>
+          <li>تستعمل معلومات الناس لحاجة أخرى، كيما الإشهار. المهني يستعمل نومرو المريض باش يجاوبو على طلبو كان؛</li>
           <li>تحاول تدخل لحسابات غيرك ولا تعطّل الموقع.</li>
         </ul>,
         'كان حدّ ما يحترمش القواعد هذي، ننجّمو نوقّفو ولا نفسخو الحساب متاعو.',
@@ -76,7 +76,7 @@ const copy: Record<Language, LegalCopy> = {
     sections: [
       { title: 'Ce qu’est Afiya', body: [
         'Afiya est une plateforme tunisienne en développement. Son but est d’aider les familles à trouver des professionnels de santé, du paramédical, de la rééducation, de l’accompagnement et de l’aide à domicile.',
-        'Aujourd’hui, vous pouvez créer un compte, utiliser les outils patient (planning des médicaments, liste de rendez-vous, conseils) et imprimer le carnet santé de la famille. La recherche de professionnels s’ouvre progressivement : elle montre seulement ceux dont nous avons vérifié les documents et qui ont accepté d’être publiés, et peut être fermée par moments. La prise de contact par Afiya ne fonctionne pas encore.',
+        'Aujourd’hui, vous pouvez créer un compte, utiliser les outils patient (planning des médicaments, liste de rendez-vous, conseils) et imprimer le carnet santé de la famille. La recherche de professionnels s’ouvre progressivement : elle montre seulement ceux dont nous avons vérifié les documents et qui ont accepté d’être publiés, et peut être fermée par moments. Vous pouvez aussi envoyer une demande à un professionnel pour qu’il vous appelle : il est libre de l’accepter ou de la refuser. Une demande n’est pas un rendez-vous confirmé.',
       ] },
       { title: 'Ce qu’Afiya n’est pas', body: [
         'Afiya n’est pas un service médical : elle ne donne ni diagnostic, ni traitement, ni avis médical. Les conseils et les outils du site servent à s’informer et à s’organiser. Ils ne remplacent pas un médecin ou un pharmacien.',
@@ -106,7 +106,7 @@ const copy: Record<Language, LegalCopy> = {
         <ul key="conduct">
           <li>de se faire passer pour quelqu’un d’autre, ou de se donner un titre professionnel que l’on n’a pas ;</li>
           <li>de publier des informations fausses ou des propos injurieux, discriminatoires ou menaçants ;</li>
-          <li>d’utiliser les informations des autres à d’autres fins, comme la publicité ;</li>
+          <li>d’utiliser les informations des autres à d’autres fins, comme la publicité. Un professionnel utilise le numéro d’un patient uniquement pour répondre à sa demande ;</li>
           <li>d’essayer d’accéder au compte d’une autre personne ou de perturber le site.</li>
         </ul>,
         'En cas de non-respect de ces règles, nous pouvons suspendre ou supprimer le compte concerné.',

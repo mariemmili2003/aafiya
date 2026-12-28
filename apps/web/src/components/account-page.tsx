@@ -12,6 +12,7 @@ import { ListingCard } from './listing-card';
 import { MedicineSchedule } from './medicine-schedule';
 import { ProProfileCard } from './pro-profile-card';
 import { ProfileCard } from './profile-card';
+import { RequestsCard } from './requests-card';
 import { VerificationCard } from './verification-card';
 import { VerifyEmailBanner } from './verify-email-banner';
 import './account-page.css';
@@ -171,6 +172,7 @@ export function AccountPage({ language, onLogin, onSignedOut, onDeleted, onCompl
 
       {isPro ? (
         <>
+          {profile?.professional?.verificationStatus === 'verified' && !profile.professional.unpublished && <RequestsCard language={language} received />}
           <VerificationCard language={language} uid={user.uid} professional={profile?.professional ?? {}} onChanged={setProfile} />
           <ProProfileCard language={language} professional={profile?.professional ?? {}} onSaved={setProfile} />
           <ListingCard language={language} uid={user.uid} professional={profile?.professional ?? {}} searchEnabled={searchEnabled} onChanged={setProfile} />
@@ -186,6 +188,7 @@ export function AccountPage({ language, onLogin, onSignedOut, onDeleted, onCompl
               </div>
             ) : <div><h2>{t.searchSoonTitle}</h2><p>{t.searchSoonText}</p></div>}
           </section>
+          {profile?.accountType === 'patient' && <RequestsCard language={language} received={false} />}
           <div className="account-tabs" role="tablist">
             {t.tabs.map((label, index) => {
               const Icon = tabIcons[index];

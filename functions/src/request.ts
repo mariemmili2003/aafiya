@@ -8,6 +8,14 @@ export type AuthedRequest = Request & { user: DecodedIdToken };
 export const text = (value: unknown, max: number) =>
   typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : null;
 
+/** Tunisian number as +216XXXXXXXX; null when empty, undefined when not valid. */
+export function phoneNumber(value: unknown) {
+  if (value === undefined || value === null || value === '') return null;
+  if (typeof value !== 'string') return undefined;
+  const digits = value.replace(/[\s.()-]/g, '').replace(/^(\+|00)216/, '');
+  return /^[2-9]\d{7}$/.test(digits) ? `+216${digits}` : undefined;
+}
+
 /**
  * Verifies the Firebase Auth ID token sent as `Authorization: Bearer <token>`.
  * `checkRevoked` also rejects tokens of deleted or disabled accounts and of

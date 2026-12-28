@@ -5,7 +5,7 @@ import { logger } from 'firebase-functions';
 
 import { requiredDocuments, spokenLanguageIds } from './catalog.js';
 import { syncListing, writeListing } from './listing.js';
-import { type AuthedRequest, requireAdmin, requireAuth, text } from './request.js';
+import { type AuthedRequest, phoneNumber, requireAdmin, requireAuth, text } from './request.js';
 
 /**
  * Verification of professionals. `professional.verificationStatus` goes
@@ -43,14 +43,6 @@ async function listDocuments(uid: string) {
   return files
     .map(file => ({ file, name: file.name.slice(folder(uid).length) }))
     .filter(({ name }) => DOCUMENT_NAME.test(name));
-}
-
-/** Tunisian number as +216XXXXXXXX; null when empty, undefined when not valid. */
-function phoneNumber(value: unknown) {
-  if (value === undefined || value === null || value === '') return null;
-  if (typeof value !== 'string') return undefined;
-  const digits = value.replace(/[\s.()-]/g, '').replace(/^(\+|00)216/, '');
-  return /^[2-9]\d{7}$/.test(digits) ? `+216${digits}` : undefined;
 }
 
 /** The caller's profile, or null after answering 403 when they are not a professional. */

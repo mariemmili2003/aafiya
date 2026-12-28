@@ -68,6 +68,15 @@ jobs:
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
 
+      # Emails are off until the EMAIL_FROM variable exists (README, "Emails").
+      # Written to a file because functions only get their settings from there.
+      - name: Set the email sender
+        if: vars.EMAIL_FROM != ''
+        env:
+          EMAIL_FROM: ${{ vars.EMAIL_FROM }}
+          PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+        run: printf 'EMAIL_FROM="%s"\n' "$EMAIL_FROM" > "functions/.env.$PROJECT_ID"
+
       - name: Deploy to Firebase
         run: >
           pnpm exec firebase deploy
