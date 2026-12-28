@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CalendarCheck, HandHeart, LogOut, Pill, Search, ShieldCheck } from 'lucide-react';
 
 import { apiFetch } from '../lib/api';
@@ -13,6 +13,7 @@ import { MedicineSchedule } from './medicine-schedule';
 import { ProProfileCard } from './pro-profile-card';
 import { ProfileCard } from './profile-card';
 import { RequestsCard } from './requests-card';
+import { type Billing, SubscriptionCard } from './subscription-card';
 import { VerificationCard } from './verification-card';
 import { VerifyEmailBanner } from './verify-email-banner';
 import './account-page.css';
@@ -74,6 +75,8 @@ export function AccountPage({ language, onLogin, onSignedOut, onDeleted, onCompl
   const [emailVerified, setEmailVerified] = useState(true);
   const [admin, setAdmin] = useState(false);
   const [searchEnabled, setSearchEnabled] = useState(false);
+  const [billing, setBilling] = useState<Billing | null>(null);
+  const [billingFailed, setBillingFailed] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [tab, setTab] = useState(0);
 
@@ -128,6 +131,15 @@ export function AccountPage({ language, onLogin, onSignedOut, onDeleted, onCompl
     };
   }, [user, emailVerified]);
 
+  const isPro = profile?.accountType === 'professional';
+  const loadBilling = useCallback(async () => {
+    try {
+      setBilling(await apiFetch<Billing>('/professional/payments'));
+      setBillingFailed(false);
+    } catch { setBillingFailed(true); }
+  }, []);
+  useEffect(() => { if (user && isPro && !profileError) loadBilling(); }, [user, isPro, profileError, loadBilling]);
+
   if (loading || (user && !profile && !profileError)) {
     return <div className="container account-page"><p className="account-muted">{t.loading}</p></div>;
   }
@@ -140,7 +152,6 @@ export function AccountPage({ language, onLogin, onSignedOut, onDeleted, onCompl
     );
   }
 
-  const isPro = profile?.accountType === 'professional';
   const name = profile?.displayName || user.displayName || user.email || '';
 
   return (
@@ -175,7 +186,9 @@ export function AccountPage({ language, onLogin, onSignedOut, onDeleted, onCompl
           {profile?.professional?.verificationStatus === 'verified' && !profile.professional.unpublished && <RequestsCard language={language} received />}
           <VerificationCard language={language} uid={user.uid} professional={profile?.professional ?? {}} onChanged={setProfile} />
           <ProProfileCard language={language} professional={profile?.professional ?? {}} onSaved={setProfile} />
-          <ListingCard language={language} uid={user.uid} professional={profile?.professional ?? {}} searchEnabled={searchEnabled} onChanged={setProfile} />
+          <SubscriptionCard language={language} billing={billing} failed={billingFailed} onRefresh={loadBilling}
+            canPay={profile?.professional?.verificationStatus === 'verified' && !profile.professional.unpublished} />
+          <ListingCard language={language} uid={user.uid} professional={profile?.professional ?? {}} unpaid={!!billing?.required && !billing.paidUntil} searchEnabled={searchEnabled} onChanged={setProfile} />
         </>
       ) : (
         <>

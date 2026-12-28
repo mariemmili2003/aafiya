@@ -10,7 +10,7 @@ export const USER_LIMIT = { max: 10, windowMs: 24 * HOUR_MS };
 // Higher than the user limit: Tunisian mobile operators put many people behind one address.
 export const IP_LIMIT = { max: 50, windowMs: HOUR_MS };
 
-const ROUTES = ['requests', 'reports'] as const;
+const ROUTES = ['requests', 'reports', 'payments'] as const;
 type Route = typeof ROUTES[number];
 
 const counters = () => getFirestore().collection('rateLimits');

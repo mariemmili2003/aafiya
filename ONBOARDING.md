@@ -47,7 +47,7 @@ Rules we keep everywhere:
 
 **Not done yet**
 - PR #1 is **not merged**, so the API is not live yet. Until it is, sign-up on the preview site does not fully work.
-- Payment: Mariem has started on it; it is not in the repo yet.
+- Payment: professionals pay a subscription to be listed, through Flouci. Built, but switched off: see "Payments" in the [README](README.md).
 - Everything in milestones Phase 2 → 5 and "Later".
 
 ## Next steps, in order

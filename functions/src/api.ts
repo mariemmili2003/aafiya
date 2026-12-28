@@ -8,6 +8,7 @@ import { contactRequestRoutes, deleteContactRequests } from './contact-requests.
 import { deleteRateLimits } from './limits.js';
 import { isSearchEnabled, listingRoutes, syncListing } from './listing.js';
 import { deleteMail } from './mail.js';
+import { detachPayments, paymentRoutes } from './payments.js';
 import { deleteReports, reportRoutes } from './reports.js';
 import { type AuthedRequest, requireAdmin, requireAuth, text } from './request.js';
 import { deleteVerificationData, isLocked, verificationRoutes } from './verification.js';
@@ -17,7 +18,8 @@ const RECENT_LOGIN_SECONDS = 5 * 60;
 
 export function createApi() {
   const app = express();
-  app.use(express.json());
+  // The payment webhook is signed over the exact bytes. Cloud Functions already sets rawBody.
+  app.use(express.json({ verify: (req, _res, body) => { (req as { rawBody?: Buffer }).rawBody ??= body; } }));
 
   const router = express.Router();
 
@@ -114,6 +116,7 @@ export function createApi() {
     // After the profile and the listing, which a new request needs.
     await deleteContactRequests(user.uid);
     await deleteMail(user.uid);
+    await detachPayments(user.uid);
     await deleteRateLimits(user.uid);
     // Also ends every session: requireAuth rejects tokens of deleted users.
     await getAuth().deleteUser(user.uid);
@@ -186,6 +189,7 @@ export function createApi() {
   router.use(listingRoutes());
   router.use(reportRoutes());
   router.use(contactRequestRoutes());
+  router.use(paymentRoutes());
 
   // Admin-only routes go under /api/admin. Example: list the most recent users.
   router.get('/admin/users', requireAuth, requireAdmin, async (_req, res) => {

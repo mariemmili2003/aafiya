@@ -4,7 +4,7 @@ import { getStorage } from 'firebase-admin/storage';
 import { logger } from 'firebase-functions';
 
 import { requiredDocuments, spokenLanguageIds } from './catalog.js';
-import { syncListing, writeListing } from './listing.js';
+import { isPaymentRequired, syncListing, writeListing } from './listing.js';
 import { type AuthedRequest, phoneNumber, requireAdmin, requireAuth, text } from './request.js';
 
 /**
@@ -215,6 +215,7 @@ export function verificationRoutes() {
       const profile = (await transaction.get(ref)).data();
       const professional = profile?.professional;
       if (professional?.verificationStatus !== 'submitted') return false;
+      const paymentRequired = await isPaymentRequired(transaction);
       const verificationStatus = decision === 'approve' ? 'verified' : 'rejected';
       transaction.update(ref, {
         'professional.verificationStatus': verificationStatus,
@@ -223,7 +224,7 @@ export function verificationRoutes() {
         'professional.rejectionReason': decision === 'reject' ? reason : FieldValue.delete(),
       });
       // Goes public here when they already agreed to be listed.
-      writeListing(transaction, uid, { ...profile, professional: { ...professional, verificationStatus } });
+      writeListing(transaction, uid, { ...profile, professional: { ...professional, verificationStatus } }, paymentRequired);
       transaction.create(auditLog().doc(), {
         type: 'verification',
         uid,

@@ -55,6 +55,7 @@ Starts the Auth, Firestore and Storage emulators on the offline `demo-afiya` pro
 - `functions/test/verification.test.ts`: professional profiles, document submission and admin decisions.
 - `functions/test/search.test.ts`: publication consent, search, profile pages, reports and the search setting.
 - `functions/test/contact-requests.test.ts`: contact requests, emails (no real email is sent) and rate limits.
+- `functions/test/payments.test.ts`: subscription, Flouci webhook and expiry (no real call to Flouci).
 - `functions/test/rules.test.ts`: Firestore security rules.
 - `functions/test/storage-rules.test.ts`: Storage rules for verification documents.
 
@@ -94,9 +95,13 @@ Email sign-ups get a verification email from Firebase; Mon espace shows a banner
 | `POST /api/admin/reports/:id/dismiss` | ID token with the `admin` claim | Closes a report without changing the profile |
 | `POST /api/admin/providers/:uid` | ID token with the `admin` claim | `action`: `unpublish` (with a `reason`) or `republish`. Logs it in `auditLog` |
 | `GET`, `PUT /api/admin/settings` | ID token with the `admin` claim | Reads or changes `search` (`true/false`) |
+| `GET /api/professional/payments` | ID token | Prices, end of the subscription and past payments. Checks unfinished ones with Flouci |
+| `POST /api/professional/payments` | ID token of a verified professional | `plan`: `month` or `year`. Answers the Flouci `link` to pay at |
+| `POST /api/payments/webhook` | Flouci signature | Tells the API to check a payment |
+| `GET`, `PUT /api/admin/payments` | ID token with the `admin` claim | Reads or changes `required` (`true/false`), `monthPrice` and `yearPrice` (millimes) |
 | `GET /api/admin/users` | ID token with the `admin` claim | Lists the 50 newest user profiles |
 
-`POST /api/requests` and `POST /api/reports` each answer `429 too_many_requests` after 10 calls a day per account or 50 an hour per IP address (`functions/src/limits.ts`).
+`POST /api/requests`, `POST /api/reports` and `POST /api/professional/payments` each answer `429 too_many_requests` after 10 calls a day per account or 50 an hour per IP address (`functions/src/limits.ts`).
 
 From the web app: `apiFetch('/me')` attaches the token automatically. Tokens are checked for revocation, so deleted, disabled or signed-out-everywhere accounts get `401` at once.
 
@@ -106,7 +111,7 @@ From the web app: `apiFetch('/me')` attaches the token automatically. Tokens are
 
 ## Search
 
-- **Listing:** `providers/{uid}` holds a copy of a professional's public fields. It exists only while they are verified, agreed to be listed and were not unpublished by an admin (`functions/src/listing.ts`). Any new code that changes `users/{uid}` for a professional must call `syncListing`.
+- **Listing:** `providers/{uid}` holds a copy of a professional's public fields. It exists only while they are verified, agreed to be listed, were not unpublished by an admin and, when the subscription is on, have paid (`functions/src/listing.ts`). Any new code that changes `users/{uid}` for a professional must call `syncListing`.
 - **On/off:** the search and the `/pro/:id` pages are **off until an admin turns them on** in `/admin`. The setting is `settings/public.search` in Firestore and applies at once.
 - **Indexes:** the search needs the indexes in `firestore.indexes.json`. A deploy creates them, which can take a few minutes. Wait until they are all *Enabled* in Firebase console → Firestore → Indexes before turning the search on. The emulator works without them, so a missing index only shows in production.
 - **Search engines:** `/pro/` is disallowed in `robots.txt` and marked `noindex` (in the page and in `firebase.json`). Change all three to allow indexing.
@@ -131,6 +136,29 @@ The API adds a document to `mail` when a request arrives or is answered. The `se
 7. Name the email provider in the privacy policy (`apps/web/src/components/privacy-policy.tsx`).
 
 To try it locally, put `EMAIL_FROM=…` in `functions/.env.local` and `SMTP_URI=…` in `functions/.secret.local` (both ignored by git).
+
+## Payments
+
+Professionals pay a subscription (one month or one year) to appear in the search. Families never pay. `functions/src/payments.ts` uses [Flouci](https://docs.flouci.com): the professional pays on Flouci's page, by card or Flouci wallet, so no card number reaches Afiya.
+
+- **Proof of payment:** only Flouci's *Verify Payment* answer counts, with the right amount and reference. It is asked after a signed webhook, and again when the professional opens Mon espace.
+- **Data:** `payments/{id}` (`created`, then `paid` or `failed`), `users/{uid}.professional.paidUntil`, and the prices and switch in `settings/payments`. Amounts are in millimes (1 DT = 1000).
+- **End of a subscription:** no automatic renewal and no scheduled job. Each public read first removes the listings that ran out (`expireSubscriptions`).
+- **Refunds:** done by hand in the Flouci dashboard. They do not shorten the subscription.
+- **Deleted accounts:** the payment stays for accounting, without the account id.
+
+**Payments are off until the `FLOUCI_PUBLIC_KEY` GitHub variable exists and an admin turns the subscription on.** To turn them on, in this order:
+
+1. Open a [Flouci business account](https://docs.flouci.com/getting-started/create-an-account). It asks for the RNE extract, the patente, the manager's CIN and a Tunisian bank account.
+2. Store the **private** key of the app (*TEST APP* first) as a secret. Never put it in GitHub or in the code:
+   `pnpm exec firebase functions:secrets:set FLOUCI_PRIVATE_KEY --project afiya-bcf77`
+3. Google Cloud console → IAM: the CI service account needs the role *Secret Manager Admin* (same as for emails).
+4. GitHub → Settings → Secrets and variables → Actions → **Variables**: add `FLOUCI_PUBLIC_KEY`. Run *Deploy to production*.
+5. In `/admin`, set the prices and turn the subscription on. Pay once with a [test card](https://docs.flouci.com/essentials/testing) that works and once with one that fails. With the test keys, no real money moves, so do this before real professionals use the site.
+6. Once Flouci approves the account, repeat steps 2 and 4 with the production keys and make one small real payment.
+7. Ask a lawyer to check the terms, the privacy policy and the rules on paid listings for each profession, and an accountant how to invoice.
+
+To try it locally, put `FLOUCI_PUBLIC_KEY=…` in `functions/.env.local` and `FLOUCI_PRIVATE_KEY=…` in `functions/.secret.local` (both ignored by git). Flouci cannot reach your computer, so the payment is confirmed when Mon espace is opened again. `FLOUCI_API_URL` replaces Flouci's address, for a fake service.
 
 ## Security rules (starting point)
 

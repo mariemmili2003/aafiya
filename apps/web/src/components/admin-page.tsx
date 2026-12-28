@@ -5,6 +5,7 @@ import { ApiError, apiFetch, apiFetchFile } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { type Language, documentLabel, governorates, reeducationTypes, services } from '../lib/catalog';
 import { AdminModeration } from './admin-moderation';
+import { AdminPayments } from './admin-payments';
 import './account-page.css';
 
 const copy = {
@@ -81,7 +82,7 @@ export function AdminPage({ language, onLogin, onBack }: Props) {
             setRequests(current => current?.filter(other => other.uid !== request.uid) ?? null);
           }} />
         ))}
-      {requests && !failure && <AdminModeration language={language} />}
+      {requests && !failure && <><AdminModeration language={language} /><AdminPayments language={language} /></>}
     </div>
   );
 }
